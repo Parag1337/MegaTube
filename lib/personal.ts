@@ -17,6 +17,7 @@ import { videosPerPage } from './config';
 import { MEGA_ACCOUNT_STATUSES } from './megaAccounts';
 import { serializeVideo, type PageResult } from './videos';
 import { invalidateHomeFeed } from './feedCache';
+import { playbackReadyVideoFilter } from './vinovo/playback';
 
 /** Columns needed by serializeVideo(), shared by every query below. */
 const videoSelect = {
@@ -344,6 +345,10 @@ export async function listNewVideosForUser(
       status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
       ...(accountId ? { id: accountId } : {}),
     },
+    // VINOVO playback architecture: the Home feed's newest pool only
+    // surfaces videos with a verified VINOVO copy. MEGA originals stay
+    // in the DB (source/backup) but are not playable until mirrored.
+    ...playbackReadyVideoFilter(),
   };
   const [items, total] = await Promise.all([
     prisma.video.findMany({

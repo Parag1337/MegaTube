@@ -5,12 +5,12 @@ import { getVideoPools } from '@/lib/recommendations';
 import { selectUpNext } from '@/lib/upNext';
 import { getCurrentUser } from '@/lib/auth';
 import { MegaPlayer } from '@/components/MegaPlayer';
-import { PrivatePlayer } from '@/components/PrivatePlayer';
 import { Avatar } from '@/components/ui';
 import { AlertIcon, CreatorsIcon } from '@/components/icons';
 import { VideoGrid } from '@/components/VideoGrid';
 import { formatBytes, formatDuration } from '@/components/format';
 import { MEGA_ACCOUNT_STATUSES } from '@/lib/megaAccounts';
+import { isPlaybackReadyMapping, notReadyMessage, playbackReadinessFromMapping } from '@/lib/vinovo/playback';
 import { ThumbImage } from '@/components/ThumbImage';
 import VideoCreatorControl from './VideoCreatorControl';
 import { VideoActions } from './VideoActions';
@@ -35,6 +35,12 @@ export default async function VideoPage({ params }: VideoPageProps) {
   }
 
   const isPrivate = video.isPrivate;
+  // VINOVO playback architecture: a private (MEGA-origin) video plays
+  // only from its verified VINOVO copy. The MEGA original remains the
+  // backup/download source but is never a playback fallback here.
+  const vinovoReadiness = playbackReadinessFromMapping(video.vinovoMapping);
+  const vinovoReady = isPrivate && isPlaybackReadyMapping(video.vinovoMapping);
+  const playable = vinovoReady || (!isPrivate && Boolean(video.embedUrl));
   const needsReconnect =
     isPrivate &&
     video.account !== null &&
@@ -159,13 +165,15 @@ export default async function VideoPage({ params }: VideoPageProps) {
   return (
     <div className="px-4 py-5 md:px-6">
       {/* History entry for signed-in viewers of playable videos. */}
-      {user && !needsReconnect && <RecordWatch videoId={video.id} />}
+      {user && playable && <RecordWatch videoId={video.id} />}
       <div className="mx-auto max-w-[2000px]">
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           {/* ---------------------------------------------- Player column */}
           <div className="min-w-0">
             <div className="overflow-hidden rounded-2xl bg-black">
-              {needsReconnect ? (
+              {vinovoReady ? (
+                <MegaPlayer embedUrl={vinovoReadiness.embedUrl!} title={video.title} />
+              ) : needsReconnect ? (
                 <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-surface px-6 text-center">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-warning/15 text-warning">
                     <AlertIcon className="h-6 w-6" />
@@ -182,7 +190,21 @@ export default async function VideoPage({ params }: VideoPageProps) {
                   </div>
                 </div>
               ) : isPrivate ? (
-                <PrivatePlayer videoId={video.id} title={video.title} />
+                <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 bg-surface px-6 text-center">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-warning/15 text-warning">
+                    <AlertIcon className="h-6 w-6" />
+                  </span>
+                  <div>
+                    <p className="text-[15px] font-semibold">Not ready for playback yet</p>
+                    <p className="mt-1 max-w-md text-sm text-muted">
+                      {notReadyMessage(vinovoReadiness.status)}{' '}
+                      <Link href="/account/settings" className="text-accent hover:underline">
+                        Open Settings to manage migration
+                      </Link>
+                      .
+                    </p>
+                  </div>
+                </div>
               ) : video.embedUrl ? (
                 <MegaPlayer embedUrl={video.embedUrl} title={video.title} />
               ) : (
@@ -239,7 +261,7 @@ export default async function VideoPage({ params }: VideoPageProps) {
               <p className="mt-3 text-[13px] text-muted">{metaBits.join('  ·  ')}</p>
             )}
 
-            {user && !needsReconnect && (
+            {user && (!needsReconnect || vinovoReady) && (
               <VideoActions
                 videoId={video.id}
                 megaFilename={video.megaFilename}

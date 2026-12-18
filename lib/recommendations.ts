@@ -20,6 +20,7 @@ import { MEGA_ACCOUNT_STATUSES } from './megaAccounts';
 import { listRandomVideos, searchVideosLiteral, serializeVideo } from './videos';
 import { listRecentHistoryRefs } from './personal';
 import { getCached, setCached, videoPoolsCacheKey } from './feedCache';
+import { playbackOrPublicVideoFilter } from './vinovo/playback';
 
 type SerializedVideo = ReturnType<typeof serializeVideo>;
 
@@ -100,7 +101,7 @@ export async function getSameCreatorVideos(
 
   const rows = await prisma.video.findMany({
     where: {
-      AND: [userLibraryScope(userId), { creatorId }, { id: { not: videoId } }],
+      AND: [userLibraryScope(userId), playbackOrPublicVideoFilter(), { creatorId }, { id: { not: videoId } }],
     },
     select: videoSelect,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -194,6 +195,7 @@ export async function getHistoryRelatedVideos(
           where: {
             AND: [
               userLibraryScope(userId),
+              playbackOrPublicVideoFilter(),
               { creatorId: ref.creatorId },
               { id: { notIn: [...excluded] } },
             ],

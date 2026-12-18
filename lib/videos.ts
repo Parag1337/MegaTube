@@ -22,6 +22,11 @@ import {
   literalSearchNode,
   parseSearchQuery,
 } from './search';
+import {
+  playbackOrPublicSql,
+  playbackOrPublicVideoFilter,
+  playbackReadyVideoFilter,
+} from './vinovo/playback';
 
 export { SearchSyntaxError };
 
@@ -168,7 +173,7 @@ export async function listRandomVideos(
   // one round trip for both the total and the page's IDs.
   const idRows = await prisma.$queryRaw<Array<{ id: number; total: bigint }>>`
     SELECT v."id" AS id, COUNT(*) OVER() AS total FROM "Video" AS v
-    WHERE ${scope}
+    WHERE ${scope} AND ${playbackOrPublicSql('v')}
     ORDER BY MD5(${seed} || v."id"::text)
     LIMIT ${take} OFFSET ${skip}`;
 
@@ -178,7 +183,7 @@ export async function listRandomVideos(
     // this path is rare (manual page URLs), the hot path stays at 2 queries.
     const countRows = await prisma.$queryRaw<Array<{ total: bigint }>>`
       SELECT COUNT(*) AS total FROM "Video" AS v
-      WHERE ${scope}`;
+      WHERE ${scope} AND ${playbackOrPublicSql('v')}`;
     const total = Number(countRows[0]?.total ?? 0);
     return {
       items: [],
@@ -292,9 +297,14 @@ export async function getVideoBySlug(slug: string) {
     select: {
       ...videoSelect,
       createdAt: true,
+      vinovoMapping: {
+        select: { status: true, vinovoFilecode: true, embedUrl: true, downloadUrl: true },
+      },
     },
   });
-  return video ? { ...serializeVideo(video), createdAt: video.createdAt } : null;
+  return video
+    ? { ...serializeVideo(video), createdAt: video.createdAt, vinovoMapping: video.vinovoMapping ?? null }
+    : null;
 }
 
 /**
@@ -348,7 +358,7 @@ async function searchVideosFts(
     // LIMIT/OFFSET page: the window total counts all matching rows.
     const idRows = await prisma.$queryRaw<Array<{ id: number; rank: number | null; total: bigint }>>`
         SELECT v."id" AS id, ${rankSelect} AS rank, COUNT(*) OVER() AS total FROM "Video" AS v
-        WHERE ${scope} AND ${filter}
+        WHERE ${scope} AND ${playbackOrPublicSql('v')} AND ${filter}
         ORDER BY ${orderBy}
         LIMIT ${take} OFFSET ${skip}`;
 
@@ -358,7 +368,7 @@ async function searchVideosFts(
       // rare (empty result pages), the hot path stays at 2 queries.
       const countRows = await prisma.$queryRaw<Array<{ total: bigint }>>`
         SELECT COUNT(*) AS total FROM "Video" AS v
-        WHERE ${scope} AND ${filter}`;
+        WHERE ${scope} AND ${playbackOrPublicSql('v')} AND ${filter}`;
       const separateTotal = Number(countRows[0]?.total ?? 0);
       return { items: [], total: separateTotal, page: safePage, perPage, totalPages: Math.max(1, Math.ceil(separateTotal / perPage)) };
     }
@@ -409,7 +419,7 @@ async function executeSearchAst(
   // the scope's own OR cannot be clobbered by the match OR (a flat spread
   // would silently drop user isolation!).
   const where = {
-    AND: [scope, buildSearchPrismaWhere(ast)],
+    AND: [scope, playbackOrPublicVideoFilter(), buildSearchPrismaWhere(ast)],
   };
 
   const [items, total] = await Promise.all([
@@ -516,6 +526,7 @@ export async function listVideosByCreator(
       userId,
       status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
     },
+    ...playbackReadyVideoFilter(),
   };
 
   const [items, total] = await Promise.all([
@@ -611,6 +622,9 @@ export async function listLibraryVideosForUser(
       status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
       ...(accountId ? { id: accountId } : {}),
     },
+    // Playback-ready only (see listNewVideosForUser): MEGA originals
+    // without a verified VINOVO copy are source/backup, not discovery.
+    ...playbackReadyVideoFilter(),
   };
 
   const [items, total] = await Promise.all([

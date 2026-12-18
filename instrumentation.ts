@@ -59,5 +59,11 @@ export async function register() {
     await import('./lib/preview/worker')
       .then((m) => m.startPreviewWorker())
       .catch(() => {});
+    // VINOVO migration worker: same guarded in-process pattern. Durable
+    // DB leases make claims safe across processes; starts paused per user
+    // until migration is explicitly started in Settings.
+    await import('./lib/vinovo/worker')
+      .then((m) => m.startVinovoWorker())
+      .catch(() => {});
   }
 }

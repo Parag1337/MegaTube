@@ -6,6 +6,7 @@ import { Pagination } from '@/components/Pagination';
 import { EmptyState, Button } from '@/components/ui';
 import { FilmIcon, LibraryIcon, RefreshIcon } from '@/components/icons';
 import { getCurrentUser } from '@/lib/auth';
+import { countLibraryVideosForUser } from '@/lib/videos';
 
 export const metadata = { title: 'Home' };
 
@@ -69,24 +70,43 @@ export default async function HomePage({ searchParams }: HomeProps) {
   }
 
   if (feed.items.length === 0) {
+    // Home only surfaces VINOVO-playable videos. If the MEGA library has
+    // been discovered but nothing is mirrored yet, say so honestly
+    // instead of claiming the library is empty.
+    const discovered = await countLibraryVideosForUser(user.id);
+    const mirroring = discovered > 0;
     return (
       <div className="px-4 py-6 md:px-6">
         <div className="mx-auto max-w-[2000px]">
           <h1 className="mb-6 text-xl font-bold tracking-tight">Home</h1>
           <EmptyState
             icon={<FilmIcon className="h-7 w-7" />}
-            title="Your library is empty"
+            title={mirroring ? 'Videos are being mirrored to VINOVO' : 'Your library is empty'}
             body={
-              <>
-                Connect a MEGA account and run a sync — your videos will show
-                up here as soon as they finish indexing.
-              </>
+              mirroring ? (
+                <>
+                  {discovered} video{discovered === 1 ? '' : 's'} found on MEGA.
+                  Playback starts here as soon as each video&rsquo;s VINOVO copy
+                  is verified — track progress in Settings.
+                </>
+              ) : (
+                <>
+                  Connect a MEGA account and run a sync — your videos will show
+                  up here as soon as they finish indexing.
+                </>
+              )
             }
             action={
-              <Button href="/account" variant="primary">
-                <RefreshIcon className="h-4 w-4" />
-                Connect a MEGA account
-              </Button>
+              mirroring ? (
+                <Button href="/account/settings" variant="primary">
+                  Open VINOVO settings
+                </Button>
+              ) : (
+                <Button href="/account" variant="primary">
+                  <RefreshIcon className="h-4 w-4" />
+                  Connect a MEGA account
+                </Button>
+              )
             }
           />
         </div>

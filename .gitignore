@@ -61,3 +61,4 @@ next-env.d.ts
 
 # Phase 5 hover/timeline preview store (regenerable; LRU-bounded)
 /data/previews/*
+/data/vinovo-tmp/*
