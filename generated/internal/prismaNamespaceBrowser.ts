@@ -60,7 +60,10 @@ export const ModelName = {
   WatchlistItem: 'WatchlistItem',
   SavedVideo: 'SavedVideo',
   SavedFolder: 'SavedFolder',
-  WatchHistory: 'WatchHistory'
+  WatchHistory: 'WatchHistory',
+  DownloadBatch: 'DownloadBatch',
+  DownloadBatchItem: 'DownloadBatchItem',
+  UndownloadedVideo: 'UndownloadedVideo'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -252,6 +255,58 @@ export const WatchHistoryScalarFieldEnum = {
 } as const
 
 export type WatchHistoryScalarFieldEnum = (typeof WatchHistoryScalarFieldEnum)[keyof typeof WatchHistoryScalarFieldEnum]
+
+
+export const DownloadBatchScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  source: 'source',
+  status: 'status',
+  total: 'total',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type DownloadBatchScalarFieldEnum = (typeof DownloadBatchScalarFieldEnum)[keyof typeof DownloadBatchScalarFieldEnum]
+
+
+export const DownloadBatchItemScalarFieldEnum = {
+  id: 'id',
+  batchId: 'batchId',
+  videoId: 'videoId',
+  position: 'position',
+  status: 'status',
+  jobId: 'jobId',
+  attempts: 'attempts',
+  error: 'error',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type DownloadBatchItemScalarFieldEnum = (typeof DownloadBatchItemScalarFieldEnum)[keyof typeof DownloadBatchItemScalarFieldEnum]
+
+
+export const UndownloadedVideoScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  videoId: 'videoId',
+  title: 'title',
+  thumbnail: 'thumbnail',
+  failureReason: 'failureReason',
+  attempts: 'attempts',
+  lastAttemptId: 'lastAttemptId',
+  firstFailedAt: 'firstFailedAt',
+  lastFailedAt: 'lastFailedAt',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UndownloadedVideoScalarFieldEnum = (typeof UndownloadedVideoScalarFieldEnum)[keyof typeof UndownloadedVideoScalarFieldEnum]
 
 
 export const SortOrder = {

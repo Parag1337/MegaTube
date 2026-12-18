@@ -198,6 +198,7 @@ test('findFragmentedMp4InitEnd: size=0 first moof at the init boundary still pub
 function fakeLiveJob(init: Buffer): LiveRemuxJob {
   return {
     videoId: 1,
+    jobId: 'test-job',
     xBroadcastBytes: 0,
     xStartedAt: Date.now(),
     spoolPath: '',

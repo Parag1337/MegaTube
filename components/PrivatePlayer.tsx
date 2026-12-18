@@ -20,6 +20,70 @@ type PlayerStatus =
   | { kind: 'preparing'; attempt: number; retryInSec: number }
   | { kind: 'error'; message: string; unavailable: boolean };
 
+interface ClientTimingState {
+  startedAt: number;
+  attempt: number;
+  marks: Map<string, number>;
+}
+
+function clientNow(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
+function ensureClientTiming(ref: { current: ClientTimingState | null }): ClientTimingState {
+  if (!ref.current) {
+    ref.current = { startedAt: clientNow(), attempt: 0, marks: new Map() };
+  }
+  return ref.current;
+}
+
+function markClientStageFor(
+  ref: { current: ClientTimingState | null },
+  videoId: number,
+  stage: string,
+): void {
+  const t = ensureClientTiming(ref);
+  if (t.marks.has(stage)) return;
+  const now = clientNow();
+  const elapsedMs = Math.round(now - t.startedAt);
+  t.marks.set(stage, elapsedMs);
+  const marks: Record<string, number> = {};
+  for (const [name, at] of t.marks) marks[name] = at;
+  console.info(
+    `[player-timing] ${JSON.stringify({
+      type: 'player-timing',
+      event: stage,
+      videoId,
+      attempt: t.attempt,
+      elapsedMs,
+      marks,
+    })}`,
+  );
+}
+
+function beginClientTimingAttemptFor(
+  ref: { current: ClientTimingState | null },
+  videoId: number,
+  reason: string,
+): void {
+  const previous = ref.current;
+  const next: ClientTimingState = {
+    startedAt: clientNow(),
+    attempt: (previous?.attempt ?? 0) + 1,
+    marks: new Map(),
+  };
+  ref.current = next;
+  console.info(
+    `[player-timing] ${JSON.stringify({
+      type: 'player-timing',
+      event: `attempt-${reason}`,
+      videoId,
+      attempt: next.attempt,
+      elapsedMs: 0,
+    })}`,
+  );
+}
+
 export function PrivatePlayer({ videoId, title }: PrivatePlayerProps) {
   // Fresh player state per video (status, nonce, controller, refs) without
   // any reset effects: remounting on video change discards everything.
@@ -51,10 +115,15 @@ function PlayerBody({ videoId, title }: PrivatePlayerProps) {
   const [status, setStatus] = useState<PlayerStatus>({ kind: 'ready' });
   const [retryNonce, setRetryNonce] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
+  const [retryReason, setRetryReason] = useState<'auto-retry' | 'manual-retry'>('auto-retry');
   const attemptedAutoplay = useRef(false);
   const playedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<MediaPlayerInstance | null>(null);
+  // Client-side startup trace: confirms when the browser actually receives
+  // bytes / metadata / plays, complementing the server's [media-startup]
+  // marks. Numeric/identifier fields only — never URLs or credentials.
+  const clientTimingRef = useRef<ClientTimingState | null>(null);
 
   // One tiny ranged probe per error episode: the media element hides HTTP
   // status, so ask the endpoint directly (same URL, 1 byte). Bounded by a
@@ -93,6 +162,7 @@ function PlayerBody({ videoId, title }: PrivatePlayerProps) {
           // Remount only: the key change reloads the element (which also
           // re-arms the silent-dead-load detector below via retryNonce).
           // The saved seek target (if any) is applied on loadedmetadata.
+          setRetryReason('auto-retry');
           setRetryNonce((n) => n + 1);
         },
         onExhausted: (kind, message) => {
@@ -119,11 +189,20 @@ function PlayerBody({ videoId, title }: PrivatePlayerProps) {
 
   // Unmount cleanup: in-flight probe, pending retry, nothing fires after.
   useEffect(() => {
+    ensureClientTiming(clientTimingRef);
     const instance = ctrlRef.current;
     return () => {
       instance?.cancel();
     };
   }, []);
+
+  // Every retry remounts a fresh media element: reset the client timing
+  // attempt (reason is carried in state so the constructor callback stays
+  // ref-free during render).
+  useEffect(() => {
+    if (retryNonce === 0) return;
+    beginClientTimingAttemptFor(clientTimingRef, videoId, retryReason);
+  }, [retryNonce, retryReason, videoId]);
 
   // Phase 5 (additive): timeline thumbnails. One meta fetch per mount; when
   // the spritesheet is ready the VTT goes straight to Vidstack's
@@ -221,6 +300,7 @@ function PlayerBody({ videoId, title }: PrivatePlayerProps) {
     attemptedAutoplay.current = false;
     setUserPaused(false);
     setStatus({ kind: 'ready' });
+    setRetryReason('manual-retry');
     setRetryNonce((n) => n + 1);
   }
 
@@ -289,18 +369,24 @@ function PlayerBody({ videoId, title }: PrivatePlayerProps) {
           playsInline
           autoPlay={!userPaused}
           muted
-          onLoadedMetadata={applyPendingSeek}
+          onLoadedMetadata={() => {
+            markClientStageFor(clientTimingRef, videoId, 'loadedmetadata');
+            applyPendingSeek();
+          }}
           onPlay={() => {
+            markClientStageFor(clientTimingRef, videoId, 'play');
             setUserPaused(false);
           }}
           onPause={() => {
             setUserPaused(true);
           }}
           onPlaying={() => {
+            markClientStageFor(clientTimingRef, videoId, 'playing');
             playedRef.current = true;
             ctrlRef.current?.notifyPlaying();
           }}
           onCanPlay={(_detail, nativeEvent) => {
+            markClientStageFor(clientTimingRef, videoId, 'canplay');
             // AUTOPLAY: exactly one attempt per mount, fired on can-play
             // (never on render/timer; never after manual pause). Muted +
             // playsInline is the only browser-policy-compatible path to
@@ -318,6 +404,7 @@ function PlayerBody({ videoId, title }: PrivatePlayerProps) {
               `[player] video ${videoId} autoplay attempt (readyState=${readyState} muted=${isMuted} autoplay=${autoplay})`,
             );
             try {
+              markClientStageFor(clientTimingRef, videoId, 'play-request');
               const p = el?.play?.();
               if (p && typeof (p as Promise<void>).then === 'function') {
                 (p as Promise<void>).then(
@@ -342,7 +429,10 @@ function PlayerBody({ videoId, title }: PrivatePlayerProps) {
               reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason ?? 'autoplay blocked');
             console.debug(`[player] video ${videoId} auto-play-fail: ${msg.slice(0, 160)}`);
           }}
-          onError={(e) => handleMediaError(e.code)}
+          onError={(e) => {
+            markClientStageFor(clientTimingRef, videoId, 'error');
+            handleMediaError(e.code);
+          }}
         >
           <MediaProvider />
           {/* Tap zones (layout CSS positions/manages .vds-gesture by action:

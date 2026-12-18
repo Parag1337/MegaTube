@@ -12,7 +12,7 @@
 
 import type { Storage } from 'megajs';
 import { decryptSecret } from '../mega/envelope';
-import { openMegaSession, closeMegaSession, validateSessionMaterial, MegaError } from '../mega/account';
+import { openMegaSessionFast, closeMegaSession, validateSessionMaterial, MegaError } from '../mega/account';
 import type { MegaSessionMaterial } from '../mega/account';
 
 interface CacheEntry {
@@ -48,12 +48,12 @@ const globalForCache = globalThis as unknown as {
 interface MegaSessionLegs {
   decrypt: typeof decryptSecret;
   validate: typeof validateSessionMaterial;
-  open: typeof openMegaSession;
+  open: typeof openMegaSessionFast;
 }
 const legs: MegaSessionLegs = {
   decrypt: decryptSecret,
   validate: validateSessionMaterial,
-  open: openMegaSession,
+  open: openMegaSessionFast,
 };
 
 export function __setMegaSessionLegsForTests(fakes: Partial<MegaSessionLegs> | null): void {
@@ -64,7 +64,7 @@ export function __setMegaSessionLegsForTests(fakes: Partial<MegaSessionLegs> | n
   } else {
     legs.decrypt = decryptSecret;
     legs.validate = validateSessionMaterial;
-    legs.open = openMegaSession;
+    legs.open = openMegaSessionFast;
   }
 }
 

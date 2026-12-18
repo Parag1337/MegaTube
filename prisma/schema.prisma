@@ -70,6 +70,8 @@ model Video {
   savedBy            SavedVideo[]
   watchHistory       WatchHistory[]
   previewJobs        PreviewGenerationJob[]
+  downloadBatchItems DownloadBatchItem[]
+  undownloadedBy     UndownloadedVideo[]
 
   @@unique([megaAccountId, megaNodeId])
   @@index([creatorId, createdAt])
@@ -97,6 +99,8 @@ model User {
   savedVideos  SavedVideo[]
   savedFolders SavedFolder[]
   watchHistory WatchHistory[]
+  downloadBatches DownloadBatch[]
+  undownloaded UndownloadedVideo[]
   /// Phase 5.1: non-blocking preview generation during MEGA sync (default on).
   previewAutoGenerate Boolean @default(true)
   /// Phase 5.1: administrator pause for bulk preview generation. Existing
@@ -285,4 +289,84 @@ model WatchHistory {
 
   @@unique([userId, videoId])
   @@index([userId, lastWatchedAt])
+}
+
+/// Durable batch-download record. The byte transfers themselves remain
+/// process-local (lib/download-jobs.ts) because an HTTP response cannot
+/// survive a restart; these rows are the durable accounting layer so a
+/// browser refresh or backend restart never silently loses a selected video.
+/// One row per (user, batch); items are independently tracked.
+model DownloadBatch {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  /// watchlist | undownloaded | videos
+  source     String   @default("watchlist")
+  /// queued | running | completed | completed_with_errors | cancelled
+  status     String   @default("queued")
+  total      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  startedAt  DateTime?
+  finishedAt DateTime?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items      DownloadBatchItem[]
+
+  @@index([userId, status, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, updatedAt])
+}
+
+/// One video inside a durable batch. `jobId` points at the process-local
+/// transfer; after a restart it becomes stale and is reconciled to `failed`
+/// (never left as a false `completed`).
+model DownloadBatchItem {
+  id         Int      @id @default(autoincrement())
+  batchId    Int
+  videoId    Int
+  position   Int      @default(0)
+  /// pending | queued | downloading | completed | failed | cancelled
+  status     String   @default("pending")
+  jobId      String?
+  attempts   Int      @default(0)
+  error      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  startedAt  DateTime?
+  finishedAt DateTime?
+  batch      DownloadBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  video      Video        @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, videoId])
+  @@index([batchId, status, position])
+  @@index([videoId])
+}
+
+/// Durable "could not download" list. Separate from process-local transfer
+/// state on purpose: it survives refreshes, restarts and Render deploys.
+/// One row per (user, video); repeated failures update it instead of
+/// duplicating. Rows expire after seven days by default and are swept
+/// opportunistically on list/record operations (no background scheduler).
+model UndownloadedVideo {
+  id            Int      @id @default(autoincrement())
+  userId        String
+  videoId       Int
+  /// Snapshot so the list still renders if the source video is later hidden.
+  title         String
+  thumbnail     String?
+  failureReason String
+  attempts      Int      @default(1)
+  /// Idempotency key for the failing attempt (job:<id> or preflight:<...>):
+  /// the same failure observed twice must not inflate the attempt count.
+  lastAttemptId String?
+  firstFailedAt DateTime @default(now())
+  lastFailedAt  DateTime @default(now())
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video         Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+  @@index([userId, expiresAt, lastFailedAt])
+  @@index([expiresAt])
 }

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth';
 import { ManageAccountButton } from '@/components/ManageAccountButton';
 import { ThemeSelector } from '@/components/ThemeSelector';
+import { UndownloadedSettings } from '@/components/UndownloadedSettings';
 import { canManagePreviews } from '@/lib/preview/admin';
 
 export const metadata: Metadata = { title: 'Settings' };
@@ -52,6 +53,10 @@ export default async function AccountSettingsPage() {
             </Link>
             .
           </p>
+        </section>
+
+        <section id="undownloaded" aria-labelledby="undownloaded-heading" className="mb-4 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+          <UndownloadedSettings />
         </section>
 
         <section aria-labelledby="tools-heading" className="mb-4">

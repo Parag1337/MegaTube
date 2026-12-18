@@ -24,6 +24,7 @@ import {
   getRemuxSlotStats,
   hasLiveRemuxJob,
   joinLiveRemuxJob,
+  type LiveRemuxJob,
   MediaTempBudgetError,
   needsRemuxPlayback,
   nodeToWebSafe,
@@ -35,6 +36,13 @@ import {
   waitForSpoolOffset,
 } from '@/lib/media/remux';
 import { touchRemuxCache, trackCacheStream } from '@/lib/media/cache';
+import { createStartupTiming, type StartupTiming } from '@/lib/media/startup-timing';
+import { parseRange } from '@/lib/http-range';
+
+// Range parsing is shared with the original-download route. Re-exported here
+// because the media route's unit tests (and older internal imports) read it
+// from this module.
+export { parseRange };
 
 // The media route uses node:stream, megajs CTR decryption and the Node-only
 // network stack. Pin it to the Node.js runtime explicitly.
@@ -296,35 +304,6 @@ const UPSTREAM_STATUS_BACKOFF_MS = 800;
  * key. HTTP Range requests are supported for seeking.
  */
 
-/** Parse an HTTP Range header against `size`.
- *  Returns null (no/ignored Range), { start, end } (inclusive, clamped), or
- *  'invalid' (malformed/unsatisfiable — the caller maps to 416).
- *  Exported for unit tests: Range parsing is shared contract for the direct,
- *  warm-cache and 416 paths. */
-export function parseRange(range: string | null, size: number): { start: number; end: number } | null | 'invalid' {
-  if (!range) return null; // full resource
-  const m = range.match(/^bytes=(\d*)-(\d*)$/);
-  if (!m) return 'invalid';
-  let start: number;
-  let end: number;
-  if (m[1] === '' && m[2] === '') return 'invalid';
-  if (m[1] === '') {
-    // suffix range: last N bytes
-    const suffix = Number(m[2]);
-    if (!Number.isFinite(suffix) || suffix <= 0) return 'invalid';
-    start = Math.max(0, size - suffix);
-    end = size - 1;
-  } else {
-    start = Number(m[1]);
-    end = m[2] === '' ? size - 1 : Number(m[2]);
-  }
-  if (!Number.isInteger(start) || !Number.isInteger(end)) return 'invalid';
-  if (start < 0 || end < start) return 'invalid';
-  if (start >= size) return 'invalid';
-  end = Math.min(end, size - 1);
-  return { start, end };
-}
-
 /**
  * Throw an AbortError when the viewer went away. Checked at points in the
  * live section where no other abort plumbing exists (preflight loop,
@@ -368,6 +347,15 @@ function limitBytes(n: number): Transform {
       const head = chunk.subarray(0, remaining);
       remaining = 0;
       cb(null, head);
+    },
+  });
+}
+
+function timingTap(timing: StartupTiming): Transform {
+  return new Transform({
+    transform(chunk: Buffer, _enc, cb) {
+      timing.recordBytes(chunk.length);
+      cb(null, chunk);
     },
   });
 }
@@ -499,28 +487,42 @@ export async function handleMediaRequest(
   signal: AbortSignal,
   deps: MediaDeps = defaultMediaDeps,
   method = 'GET',
+  providedTiming?: StartupTiming,
 ): Promise<Response> {
+  const timing =
+    providedTiming ??
+    createStartupTiming({
+      videoId: Number.isInteger(Number(videoIdParam)) && Number(videoIdParam) > 0 ? Number(videoIdParam) : null,
+      range: requestHeaders.get('range'),
+    });
+  timing.mark('request');
   if (!rawUserId) {
+    timing.finish('response', { status: 401 });
     return NextResponse.json({ error: 'Not authenticated.' }, { status: 401 });
   }
 
   const videoId = Number(videoIdParam);
   if (!Number.isInteger(videoId) || videoId <= 0) {
+    timing.finish('response', { status: 400 });
     return NextResponse.json({ error: 'Invalid video id.' }, { status: 400 });
   }
 
+  timing.mark('db-start');
   const video = await prisma.video.findFirst({
     where: { id: videoId, megaAccountId: { not: null } },
     include: { megaAccount: { select: { id: true, userId: true, status: true, encryptedSession: true } } },
   });
+  timing.mark('db-ready');
 
   // Ownership is enforced here (and in the data layer): a missing row, a
   // public row, or a row belonging to someone else all answer identically.
   if (!video || !video.megaAccount || video.megaAccount.userId !== rawUserId) {
+    timing.finish('response', { status: 404 });
     return NextResponse.json({ error: 'Video not found.' }, { status: 404 });
   }
 
   if (!video.megaNodeId || !video.fileKeyEncrypted) {
+    timing.finish('response', { status: 409 });
     return NextResponse.json({ error: 'This video is not playable yet.' }, { status: 409 });
   }
 
@@ -529,12 +531,14 @@ export async function handleMediaRequest(
 
   const account = video.megaAccount;
   if (account.status === MEGA_ACCOUNT_STATUSES.DISCONNECTED) {
+    timing.finish('response', { status: 410 });
     return NextResponse.json(
       { error: 'The MEGA account for this video is disconnected.' },
       { status: 410 },
     );
   }
   if (account.status === MEGA_ACCOUNT_STATUSES.REAUTH_REQUIRED) {
+    timing.finish('response', { status: 409 });
     return NextResponse.json(
       { error: 'This video needs its MEGA account reconnected before it can play.' },
       { status: 409 },
@@ -546,12 +550,14 @@ export async function handleMediaRequest(
   try {
     fileKey = decryptSecret(video.fileKeyEncrypted);
   } catch {
+    timing.finish('response', { status: 500, errorClass: 'key-unreadable' });
     return NextResponse.json({ error: 'Stored playback key is unreadable.' }, { status: 500 });
   }
 
   // HEAD probes must never touch MEGA: answer from stored metadata only.
   if (method === 'HEAD') {
     const contentType = needsRemuxPlayback(video.mimeType) ? 'video/mp4' : (video.mimeType ?? 'video/mp4');
+    timing.finish('response', { status: 200 });
     return new Response(null, {
       status: 200,
       headers: {
@@ -574,11 +580,14 @@ export async function handleMediaRequest(
     const storedMimeType = video.mimeType ?? 'video/mp4';
     const cacheSize = video.fileSize !== null ? Number(video.fileSize) : null;
     if (cacheSize !== null && (needsRemuxPlayback(storedMimeType) || isCacheableMp4(storedMimeType, cacheSize))) {
+      timing.mark('cache-lookup-start');
       const warm = await readRemuxCache(video.id, video.megaNodeId, cacheSize);
+      timing.mark('cache-lookup-done');
       if (warm) {
         console.warn(`[media] cache hit video ${videoId} path=warm-cache`);
         const warmRange = parseRange(requestHeaders.get('range'), warm.size);
         if (warmRange === 'invalid') {
+          timing.finish('response', { status: 416 });
           return new NextResponse(null, {
             status: 416,
             headers: { 'Content-Range': `bytes */${warm.size}` },
@@ -590,7 +599,9 @@ export async function handleMediaRequest(
         // The touch is fire-and-forget (throttled); serving never waits.
         const release = trackCacheStream(video.id);
         void touchRemuxCache(video.id);
-        return createCachedFileResponse(warm.path, rs, re, warm.size, signal, release);
+        timing.setSubscribers(0);
+        timing.setSource('warm-cache');
+        return createCachedFileResponse(warm.path, rs, re, warm.size, signal, release, timing);
       }
       if (needsRemuxPlayback(storedMimeType)) {
         console.warn(`[media] cache miss video ${videoId} path=cold`);
@@ -612,12 +623,15 @@ export async function handleMediaRequest(
     // is persisted once (first-wins) for future plays. Videos whose duration
     // is already known skip the fa:8 call entirely; concurrent cold viewers
     // share one in-flight probe via singleFlight.
+    timing.setSource('cold');
+    timing.mark('session-start');
     const { upstreamUrl, size, durationSeconds } = await withTransientRetry(
       () =>
         deps.withMegaSession(
           account.id,
           account.encryptedSession,
           async (storage) => {
+            timing.mark('session-ready');
             if (video.duration == null) {
               void singleFlight(`fa8:${video.id}`, () =>
                 fetchMegaDurationSeconds(storage, video.megaFa, fileKey).then((secs) => {
@@ -628,7 +642,9 @@ export async function handleMediaRequest(
                 // Background best-effort: failures change nothing.
               });
             }
+            timing.mark('url-start');
             const resolvedDl = await getCachedDownloadUrl(video.megaNodeId!, storage, deps.getDownloadUrl);
+            timing.mark('url-ready');
             const size =
               resolvedDl.size ?? (video.fileSize !== null ? Number(video.fileSize) : null);
             return { upstreamUrl: resolvedDl.url, size, durationSeconds: video.duration };
@@ -643,6 +659,7 @@ export async function handleMediaRequest(
     );
 
     if (size === null || !Number.isFinite(size) || size < 0) {
+      timing.finish('response', { status: 502, errorClass: 'unknown-size' });
       return NextResponse.json(
         { error: 'File size unknown to MEGA right now.' },
         { status: 502 },
@@ -663,6 +680,7 @@ export async function handleMediaRequest(
     const rangeSyntaxOk =
       rangeHeader == null || /^bytes=(\d+-\d*|-\d+)$/.test(rangeHeader);
     if (resolvedRange === 'invalid' && !rangeSyntaxOk) {
+      timing.finish('response', { status: 416 });
       return new NextResponse(null, {
         status: 416,
         headers: { 'Content-Range': `bytes */${size}` },
@@ -674,6 +692,153 @@ export async function handleMediaRequest(
     const apiStart = resolvedStart - (resolvedStart % 16);
     const skipBytes = resolvedStart - apiStart;
 
+    // Resumable acquisition (Phase 1): resolve a FRESH download URL/session
+    // when a job's in-flight URL stalls or expires mid-download. Bypasses the
+    // 5-minute g-URL cache; used only on failure/refresh paths.
+    const refreshUpstreamUrl = async (): Promise<string> => {
+      evictCachedDownloadUrl(video.megaNodeId!);
+      const fresh = await deps.withMegaSession(
+        account.id,
+        account.encryptedSession,
+        async (storage) => getCachedDownloadUrl(video.megaNodeId!, storage, deps.getDownloadUrl),
+      );
+      return fresh.url;
+    };
+
+    const discardPrefetchedResponse = (pending: Promise<Response> | null): void => {
+      if (!pending) return;
+      void pending
+        .then((res) => {
+          try {
+            const body = res.body;
+            if (body) void body.cancel().catch(() => {});
+          } catch {
+            // ignore
+          }
+        })
+        .catch(() => {});
+    };
+
+    /**
+     * Admission + single-flight job attach, shared by the expected-remux
+     * prestart path and the post-probe remux path. Throws the same typed
+     * errors as the original inline block (slot unavailable / temp budget).
+     */
+    const startLiveJob = (): { job: LiveRemuxJob; joined: boolean } => {
+      timing.mark('job-start');
+      const existed = hasLiveRemuxJob(video.id);
+      if (!existed) {
+        const slots = getRemuxSlotStats();
+        if (slots.active >= slots.max) {
+          console.warn(
+            `[media] video ${videoId} remux pool saturated (active=${slots.active} queued=${slots.queued}) -> 503 fast`,
+          );
+          throw new RemuxSlotUnavailableError();
+        }
+      }
+      const created = getOrCreateLiveRemuxJob({
+        videoId: video.id,
+        megaNodeId: video.megaNodeId!,
+        size,
+        fileKey,
+        upstreamUrl,
+        durationSeconds,
+        timing,
+        onDurationKnown: (secs) => {
+          // Gate on the request-start snapshot (cheap); first-wins inside
+          // persistVideoDuration makes concurrent landings race-safe.
+          if (video.duration == null) persistVideoDuration(video.id, secs);
+        },
+        // Forward the job abort signal so zero-subscriber cancellation stops
+        // the MEGA download promptly (fetchCiphertextWithRetry never retries
+        // an aborted request).
+        fetchCiphertext: (url, signal) =>
+          fetchCiphertextWithRetry(url, signal, logCtx, videoId, deps.fetchCiphertext),
+        refreshUpstreamUrl,
+      });
+      if (!existed) {
+        console.warn(`[media] new remux job video ${videoId} size=${size}`);
+      } else {
+        joinLiveRemuxJob(videoId);
+        console.warn(`[media] joined remux job video ${videoId} joined=${created.xJoinedCount}`);
+      }
+      timing.setJobId(created.jobId);
+      timing.setSubscribers(created.subscribers.size);
+      timing.mark('job-attached');
+      return { job: created, joined: existed };
+    };
+
+    const storedNeedsRemux = needsRemuxPlayback(storedMimeType);
+    let prefetchedDirect: Promise<Response> | null = null;
+    let prestartedJob: LiveRemuxJob | null = null;
+    let prestartedJoined = false;
+    let remuxWarmCheckedForPrestart = false;
+
+    // P0 startup: an expected-direct source starts its MEGA range fetch in
+    // parallel with the cheap 188-byte container probe instead of serializing
+    // probe -> fetch. If the probe proves TS, the response body is discarded
+    // and the bytes were only the same tiny probe-range cost the old path paid.
+    if (!storedNeedsRemux && resolvedRange !== 'invalid') {
+      timing.mark('direct-fetch-start');
+      timing.mark('upstream-start');
+      prefetchedDirect = fetchCiphertextWithRetry(
+        `${upstreamUrl}/${apiStart}-${resolvedEnd}`,
+        signal,
+        logCtx,
+        videoId,
+        deps.fetchCiphertext,
+      );
+      // The main await handles rejection; this prevents an unhandled rejection
+      // if the probe switches the request to remux and the promise is discarded.
+      prefetchedDirect.catch(() => {});
+    }
+
+    // P0 startup: an expected-remux source pre-starts (or joins) the live job
+    // BEFORE the container probe so MEGA acquisition + ffmpeg initialize
+    // concurrently with the 188-byte validation instead of serially after it.
+    // The probe remains authoritative for a newly created job: if it proves
+    // MP4, the prestarted job is evicted and cancelled and this request
+    // proceeds direct. Joining an already-running job skips the redundant
+    // probe entirely (and avoids a second full-range reader).
+    if (storedNeedsRemux) {
+      let warm: Awaited<ReturnType<typeof readRemuxCache>> = null;
+      if (!(cacheSize !== null && cacheSize === size)) {
+        warm = await readRemuxCache(video.id, video.megaNodeId!, size);
+      }
+      remuxWarmCheckedForPrestart = true;
+      if (warm) {
+        const warmRange = parseRange(rangeHeader, warm.size);
+        if (warmRange === 'invalid') {
+          timing.finish('response', { status: 416 });
+          return new NextResponse(null, {
+            status: 416,
+            headers: { 'Content-Range': `bytes */${warm.size}` },
+          });
+        }
+        const rs = warmRange ? warmRange.start : 0;
+        const re = warmRange ? warmRange.end : warm.size - 1;
+        const release = trackCacheStream(video.id);
+        void touchRemuxCache(video.id);
+        timing.setSubscribers(0);
+        timing.setSource('warm-cache');
+        return createCachedFileResponse(warm.path, rs, re, warm.size, signal, release, timing);
+      }
+      try {
+        const started = startLiveJob();
+        prestartedJob = started.job;
+        prestartedJoined = started.joined;
+      } catch (err) {
+        if (err instanceof MediaTempBudgetError || err instanceof RemuxSlotUnavailableError) {
+          timing.finish('response', { status: 503 });
+          return NextResponse.json(
+            { error: 'The video is still being prepared; please retry in a moment.' },
+            { status: 503, headers: { 'Retry-After': '5' } },
+          );
+        }
+        throw err;
+      }
+    }
+
     // Container truth check (single source of truth: lib/media/container):
     // the stored `mimeType` label is sync-time extension metadata only, so
     // verify the actual bytes with the cheap shared 188-byte probe before
@@ -684,20 +849,29 @@ export async function handleMediaRequest(
     // fallback — never worse than today. Warm-cache hits skip probing; the
     // probe verdict is shared per `megaNodeId:size`, so duplicate Video rows
     // for the same MEGA file converge instead of routing differently.
-    let effectiveMimeType = storedMimeType;
-    if (
+    // Joining an already-running remux job skips the redundant probe.
+    const shouldProbe =
       method === 'GET' &&
-      (!effectiveMimeType || effectiveMimeType === 'video/mp4' || needsRemuxPlayback(effectiveMimeType))
-    ) {
-      const probed = await sniffRemuxContainer(
+      !(storedNeedsRemux && prestartedJoined) &&
+      (!storedMimeType || storedMimeType === 'video/mp4' || storedNeedsRemux);
+    let probePromise: ReturnType<typeof sniffRemuxContainer> | null = null;
+    if (shouldProbe) {
+      timing.mark('probe-start');
+      probePromise = sniffRemuxContainer(
         video.megaNodeId!,
         fileKey,
         upstreamUrl,
         size,
         deps.fetchCiphertext,
         signal,
-        effectiveMimeType,
+        storedMimeType,
       );
+    }
+
+    let effectiveMimeType = storedMimeType;
+    if (probePromise) {
+      const probed = await probePromise;
+      timing.mark('probe-done');
       if (probed && probed.correctedMimeType) {
         console.warn(`[media] video ${videoId} labeled ${effectiveMimeType} but bytes prove ${probed.correctedMimeType} -> ${probed.verdict === 'mp2t' ? 'remux' : 'direct'} path`);
         effectiveMimeType = probed.correctedMimeType;
@@ -712,6 +886,22 @@ export async function handleMediaRequest(
       }
       // Otherwise (label already correct, unknown bytes, or probe failure):
       // keep the stored label — safe existing fallback.
+    }
+
+    if (needsRemuxPlayback(effectiveMimeType)) {
+      // Probe switched expected-direct -> remux: discard the prefetched
+      // direct body; the live job will issue its own source fetch.
+      if (prefetchedDirect) {
+        discardPrefetchedResponse(prefetchedDirect);
+        prefetchedDirect = null;
+      }
+    } else if (prestartedJob) {
+      // Probe proved MP4 for a source labeled TS: cancel the prestarted remux
+      // and serve the source directly (self-healing label path).
+      evictLiveRemuxJob(video.id, prestartedJob);
+      cancelLiveRemuxJob(prestartedJob, 'container probe proved direct');
+      prestartedJob = null;
+      timing.mark('prestart-cancelled', { jobId: null, subscribers: 0 });
     }
 
     // MPEG-TS sources cannot play in browsers as-is, but ours carry
@@ -756,20 +946,8 @@ export async function handleMediaRequest(
     // zero-subscriber grace logic leaves server-initiated warming alone;
     // it is released when the job settles (cache still carries the outcome).
     //
-    // Resumable acquisition (Phase 1): the job can ask for a FRESH download
-    // URL/session when its in-flight URL stalls or expires mid-download.
-    // The resolver bypasses the 5-minute g-URL cache (the cached URL may be
-    // the stale one) and resumes the stored session. Called only on the
-    // failure path — never for videos that acquire normally.
-    const refreshUpstreamUrl = async (): Promise<string> => {
-      evictCachedDownloadUrl(video.megaNodeId!);
-      const fresh = await deps.withMegaSession(
-        account.id,
-        account.encryptedSession,
-        async (storage) => getCachedDownloadUrl(video.megaNodeId!, storage, deps.getDownloadUrl),
-      );
-      return fresh.url;
-    };
+    // Resumable acquisition (Phase 1): refreshUpstreamUrl above asks for a
+    // FRESH URL/session only on the failure path — never during a normal play.
     const kickCacheWarm = () => {
       try {
         const warmJob = getOrCreateLiveRemuxJob({
@@ -837,14 +1015,17 @@ export async function handleMediaRequest(
       // missed before the network step, so re-reading the same sidecar can
       // only repeat the miss (the cache validates against sourceSize). The
       // probe is still required when the sizes disagree: then the earlier
-      // miss used a stale size and a real hit is possible now.
+      // miss used a stale size and a real hit is possible now. If the expected-
+      // remux prestart path already performed this size-aware check (and
+      // returned on a hit), never repeat it here.
       const warm =
-        cacheSize !== null && cacheSize === size
+        remuxWarmCheckedForPrestart || (cacheSize !== null && cacheSize === size)
           ? null
           : await readRemuxCache(video.id, video.megaNodeId, size);
       if (warm) {
         const warmRange = parseRange(rangeHeader, warm.size);
         if (warmRange === 'invalid') {
+          timing.finish('response', { status: 416 });
           return new NextResponse(null, {
             status: 416,
             headers: { 'Content-Range': `bytes */${warm.size}` },
@@ -855,7 +1036,9 @@ export async function handleMediaRequest(
         // P1.5: protect the file while streamed + record the access for LRU.
         const release = trackCacheStream(video.id);
         void touchRemuxCache(video.id);
-        return createCachedFileResponse(warm.path, rs, re, warm.size, signal, release);
+        timing.setSubscribers(0);
+        timing.setSource('warm-cache');
+        return createCachedFileResponse(warm.path, rs, re, warm.size, signal, release, timing);
       }
       // Server-owned pipeline: runs to completion even if this viewer goes
       // away, so a refresh finds a warm cache. No viewer abort signal is
@@ -865,57 +1048,25 @@ export async function handleMediaRequest(
       // video, fail fast with a retryable 503 instead of queueing (unbounded)
       // and then timing out anyway. An existing job is always joined — its
       // slot is already held and its bytes are already warming.
-      const existed = hasLiveRemuxJob(video.id);
-      if (!existed) {
-        const slots = getRemuxSlotStats();
-        if (slots.active >= slots.max) {
-          console.warn(
-            `[media] video ${videoId} remux pool saturated (active=${slots.active} queued=${slots.queued}) -> 503 fast`,
-          );
-          return NextResponse.json(
-            { error: 'The video is still being prepared; please retry in a moment.' },
-            { status: 503, headers: { 'Retry-After': '5' } },
-          );
-        }
-      }
-      let job0;
-      try {
-        job0 = getOrCreateLiveRemuxJob({
-          videoId: video.id,
-          megaNodeId: video.megaNodeId,
-          size,
-          fileKey,
-          upstreamUrl,
-          durationSeconds,
-          onDurationKnown: (secs) => {
-            // Gate on the request-start snapshot (cheap); first-wins inside
-            // persistVideoDuration makes concurrent landings race-safe.
-            if (video.duration == null) persistVideoDuration(video.id, secs);
-          },
-          // Forward the job abort signal so zero-subscriber cancellation
-          // stops the MEGA download promptly (fetchCiphertextWithRetry
-          // never retries an aborted request).
-          fetchCiphertext: (url, signal) =>
-            fetchCiphertextWithRetry(url, signal, logCtx, videoId, deps.fetchCiphertext),
-          refreshUpstreamUrl,
-        });
-      } catch (err) {
-        // P1-C: temp-budget/disk admission failed before any work started
-        // (nothing registered, nothing warmed): retryable 503, never 502.
-        if (err instanceof MediaTempBudgetError) {
-          console.warn(`[media] video ${videoId} temp budget exhausted -> 503 fast`);
-          return NextResponse.json(
-            { error: 'The video is still being prepared; please retry in a moment.' },
-            { status: 503, headers: { 'Retry-After': '5' } },
-          );
-        }
-        throw err;
-      }
-      if (!existed) {
-        console.warn(`[media] new remux job video ${videoId} size=${size}`);
+      let job0: LiveRemuxJob;
+      if (prestartedJob && !prestartedJob.dying && !prestartedJob.settled) {
+        job0 = prestartedJob;
       } else {
-        joinLiveRemuxJob(videoId);
-        console.warn(`[media] joined remux job video ${videoId} joined=${job0.xJoinedCount}`);
+        try {
+          job0 = startLiveJob().job;
+        } catch (err) {
+          // P1-C: temp-budget/disk admission failed before any work started
+          // (nothing registered, nothing warmed): retryable 503, never 502.
+          if (err instanceof MediaTempBudgetError || err instanceof RemuxSlotUnavailableError) {
+            console.warn(`[media] video ${videoId} remux admission unavailable -> 503 fast`);
+            timing.finish('response', { status: 503 });
+            return NextResponse.json(
+              { error: 'The video is still being prepared; please retry in a moment.' },
+              { status: 503, headers: { 'Retry-After': '5' } },
+            );
+          }
+          throw err;
+        }
       }
       // `job` is reassignable: the transient-404 retry below evicts the dead
       // job and swaps in a fresh one against a new URL.
@@ -960,6 +1111,7 @@ export async function handleMediaRequest(
                 ),
               ),
             ]);
+            timing.mark('job-ready');
             preflightErr = null;
             break;
           } catch (err) {
@@ -1006,6 +1158,7 @@ export async function handleMediaRequest(
                   fileKey,
                   upstreamUrl: fresh.url,
                   durationSeconds,
+                  timing,
                   onDurationKnown: (secs) => {
                     if (video.duration == null) persistVideoDuration(video.id, secs);
                   },
@@ -1013,6 +1166,9 @@ export async function handleMediaRequest(
                     fetchCiphertextWithRetry(url, signal, logCtx, videoId, deps.fetchCiphertext),
                   refreshUpstreamUrl,
                 });
+                timing.setJobId(job.jobId);
+                timing.setSubscribers(job.subscribers.size);
+                timing.mark('job-retry');
               } catch (refreshErr) {
                 // URL refresh failed — fall through to honest error below.
                 // P1-C: a temp-budget refusal here is pressure, not deletion:
@@ -1020,6 +1176,7 @@ export async function handleMediaRequest(
                 // 404/403 below become a misleading 410.
                 if (refreshErr instanceof MediaTempBudgetError) {
                   console.warn(`[media] video ${videoId} temp budget exhausted on retry -> 503 fast`);
+                  timing.finish('response', { status: 503, errorClass: 'temp-budget' });
                   return NextResponse.json(
                     { error: 'The video is still being prepared; please retry in a moment.' },
                     { status: 503, headers: { 'Retry-After': '5' } },
@@ -1036,6 +1193,7 @@ export async function handleMediaRequest(
           const st = (err as { upstreamStatus?: unknown }).upstreamStatus;
           if (st === 509) {
             const retry = (err as { retryAfter?: string | null }).retryAfter;
+            timing.finish('response', { status: 503, errorClass: 'upstream-509' });
             return NextResponse.json(
               { error: 'MEGA bandwidth limit reached; retry shortly.' },
               { status: 503, headers: retry ? { 'Retry-After': retry } : undefined },
@@ -1043,12 +1201,14 @@ export async function handleMediaRequest(
           }
           if (st === 404 || st === 403) {
             // Persistent across the retry: genuinely unavailable.
+            timing.finish('response', { status: 410, errorClass: 'upstream-404' });
             return NextResponse.json(
               { error: 'This file is no longer available on MEGA.' },
               { status: 410 },
             );
           }
           if (err instanceof RemuxSlotUnavailableError) {
+            timing.finish('response', { status: 503, errorClass: 'remux-slot' });
             return NextResponse.json(
               { error: 'The video is still being prepared; please retry in a moment.' },
               { status: 503, headers: { 'Retry-After': '5' } },
@@ -1057,6 +1217,7 @@ export async function handleMediaRequest(
           // Timeout (or an unknown early failure): surface a real error
           // instead of letting the browser spin. The live job keeps running
           // server-side, so a refresh typically finds warm bytes.
+          timing.finish('response', { status: 503, errorClass: 'preflight-timeout' });
           return NextResponse.json(
             { error: 'The video is still preparing for playback; please retry in a moment.' },
             { status: 503, headers: { 'Retry-After': '5' } },
@@ -1092,11 +1253,13 @@ export async function handleMediaRequest(
             ),
           ]);
           if (!initReady) {
+            timing.finish('response', { status: 503, errorClass: 'init-timeout' });
             return NextResponse.json(
               { error: 'The video player could not start the stream; please retry.' },
               { status: 503, headers: { 'Retry-After': '5' } },
             );
           }
+          timing.mark('init-ready');
           // Open-ended (`bytes=0-` / no Range) -> pure live stream (200).
           // Bounded start-0 (e.g. Safari's `bytes=0-1` probe) -> collect the
           // first end+1 live bytes and answer 206 (`*` = total unknown yet).
@@ -1104,7 +1267,7 @@ export async function handleMediaRequest(
           const liveEndRaw = liveSeek && liveSeek[2] !== '' ? Number(liveSeek[2]) : null;
           const endByte = liveEndRaw !== null && liveEndRaw < size - 1 ? liveEndRaw : null;
           console.warn(`[route] video ${videoId} createLiveResponse endByte=${endByte ?? 'open'} at +${logCtx.elapsedMs()}ms`);
-          return createLiveResponse(job, endByte, signal);
+          return createLiveResponse(job, endByte, signal, 0, timing);
         }
         // Cold seek (start > 0), Bug 2: the OLD behavior waited up to 45 s for
         // the complete faststart cache and then answered JSON 503 - which the
@@ -1132,7 +1295,7 @@ export async function handleMediaRequest(
             console.warn(
               `[route] video ${videoId} cold seek served from live spool start=${liveStart} frontier=${frontier} at +${logCtx.elapsedMs()}ms`,
             );
-            return createLiveResponse(job, liveRawEnd, signal, liveStart);
+            return createLiveResponse(job, liveRawEnd, signal, liveStart, timing);
           }
           // waitForSpoolOffset settled without reaching the position: the live
           // ended early. Fall through to the cache/failure handling below.
@@ -1156,6 +1319,7 @@ export async function handleMediaRequest(
         if (done) {
           const seekRange = parseRange(rangeHeader, done.size);
           if (seekRange === 'invalid') {
+            timing.finish('response', { status: 416 });
             return new NextResponse(null, {
               status: 416,
               headers: { 'Content-Range': `bytes */${done.size}` },
@@ -1163,8 +1327,10 @@ export async function handleMediaRequest(
           }
           const rs = seekRange ? seekRange.start : 0;
           const re = seekRange ? seekRange.end : done.size - 1;
-          return createCachedFileResponse(done.path, rs, re, done.size, signal);
+          timing.setSubscribers(0);
+          return createCachedFileResponse(done.path, rs, re, done.size, signal, undefined, timing);
         }
+        timing.finish('response', { status: 503, errorClass: 'cold-seek-timeout' });
         return NextResponse.json(
           { error: 'The video is still preparing for playback; please retry in a moment.' },
           { status: 503, headers: { 'Retry-After': '10' } },
@@ -1188,6 +1354,7 @@ export async function handleMediaRequest(
     // authoritative here: unsatisfiable Ranges 416 (the early check only
     // 416s malformed Ranges now, deferring the rest to each branch).
     if (resolvedRange === 'invalid') {
+      timing.finish('response', { status: 416 });
       return new NextResponse(null, {
         status: 416,
         headers: { 'Content-Range': `bytes */${size}` },
@@ -1201,19 +1368,32 @@ export async function handleMediaRequest(
     // quota) is answered immediately and never retried here. A client that
     // went away (aborted) is never retried.
     let currentUpstreamUrl = upstreamUrl;
-    let upstream = await fetchCiphertextWithRetry(
-      `${currentUpstreamUrl}/${apiStart}-${resolvedEnd}`,
-      signal,
-      logCtx,
-      videoId,
-      deps.fetchCiphertext,
-    );
+    let upstream: Response;
+    if (prefetchedDirect) {
+      upstream = await prefetchedDirect;
+      prefetchedDirect = null;
+      timing.mark('direct-fetch-headers');
+      timing.mark('upstream-headers');
+    } else {
+      timing.mark('direct-fetch-start');
+      timing.mark('upstream-start');
+      upstream = await fetchCiphertextWithRetry(
+        `${currentUpstreamUrl}/${apiStart}-${resolvedEnd}`,
+        signal,
+        logCtx,
+        videoId,
+        deps.fetchCiphertext,
+      );
+      timing.mark('direct-fetch-headers');
+      timing.mark('upstream-headers');
+    }
     if (
       !signal?.aborted &&
       (upstream.status === 404 || upstream.status === 403 ||
         (upstream.status >= 500 && upstream.status !== 509))
     ) {
       const firstStatus = upstream.status;
+      timing.mark('direct-refresh-start');
       try {
         evictCachedDownloadUrl(video.megaNodeId!);
         await new Promise((r) => setTimeout(r, UPSTREAM_STATUS_BACKOFF_MS));
@@ -1235,6 +1415,7 @@ export async function handleMediaRequest(
       } catch {
         // Refresh/retry failed — fall through to honest status below.
       }
+      timing.mark('direct-refresh-done');
       if (upstream.status !== firstStatus) {
         console.warn(
           `[media] video ${videoId} storage retry settled: first=${firstStatus} now=${upstream.status}`,
@@ -1244,6 +1425,7 @@ export async function handleMediaRequest(
 
     if (upstream.status === 509) {
       const retry = upstream.headers.get('x-mega-time-left');
+      timing.finish('response', { status: 503 });
       return NextResponse.json(
         { error: 'MEGA bandwidth limit reached; retry shortly.' },
         { status: 503, headers: retry ? { 'Retry-After': retry } : undefined },
@@ -1252,12 +1434,14 @@ export async function handleMediaRequest(
     if (upstream.status === 404 || upstream.status === 403) {
       // Persistent across the fresh-URL retry: genuinely unavailable. It
       // will be removed from the library on the next sync.
+      timing.finish('response', { status: 410 });
       return NextResponse.json(
         { error: 'This file is no longer available on MEGA.' },
         { status: 410 },
       );
     }
     if (!upstream.ok || !upstream.body) {
+      timing.finish('response', { status: 502 });
       return NextResponse.json(
         { error: 'MEGA storage servers are unreachable.' },
         { status: 502 },
@@ -1273,6 +1457,8 @@ export async function handleMediaRequest(
     const nodeUpstream = Readable.fromWeb(
       upstream.body as unknown as Parameters<typeof Readable.fromWeb>[0],
     );
+    nodeUpstream.once('data', () => timing.mark('upstream-first-byte'));
+    decryptor.once('data', () => timing.mark('plaintext-first-byte'));
     
     // Handle abort signal cleanup
     let aborted = false;
@@ -1300,10 +1486,18 @@ export async function handleMediaRequest(
     // MAC on full-range requests) and the HTTP response actually
     // terminates. `{ end: false }` here deadlocked every stream: all bytes
     // arrived, but `end` never fired, leaving browsers stuck buffering.
+    timing.mark('decrypt-start');
     let chain: Readable = nodeUpstream.pipe(decryptor);
     if (skipBytes > 0) chain = chain.pipe(skipLeading(skipBytes));
     if (!fullRange) chain = chain.pipe(limitBytes(resolvedEnd - resolvedStart + 1));
-    const outNode = chain;
+    const outNode = chain.pipe(timingTap(timing));
+    outNode.once('close', () => timing.mark('disconnect'));
+    // Errors emitted by the decryptor/upstream must reach the tail timing tap
+    // (Node pipe does not forward source errors automatically), otherwise the
+    // browser would hang instead of observing a MAC/decryption failure.
+    decryptor.on('error', (err: Error) => {
+      if (!outNode.destroyed) outNode.destroy(err);
+    });
     outNode.on('error', (err: Error) => {
       const code = (err as { code?: string }).code;
       // Only log if not aborted - aborts are expected during normal navigation
@@ -1337,6 +1531,11 @@ export async function handleMediaRequest(
       headers.set('Content-Length', String(size));
     }
 
+    timing.setPath('direct');
+    timing.setSource('cold');
+    timing.setSubscribers(0);
+    timing.setStatus(resolvedRange ? 206 : 200);
+    timing.mark('headers-sent');
     return new Response(webOut, {
       status: resolvedRange ? 206 : 200,
       headers,
@@ -1346,6 +1545,7 @@ export async function handleMediaRequest(
       if (err.kind === 'session-expired' || err.kind === 'auth' || err.kind === 'mfa') {
         evictMegaSession(account.id);
         await markAccountReauthRequired(account.id, 'MEGA session expired or was revoked. Reconnect required.');
+        timing.finish('error', { status: 409, errorClass: `mega-${err.kind}` });
         return NextResponse.json(
           { error: 'The MEGA session for this video expired. Reconnect the account to play.' },
           { status: 409 },
@@ -1370,17 +1570,20 @@ export async function handleMediaRequest(
           // Fresh URL resolved: the first ENOENT was transient. Answer a
           // retryable 503 (NOT 410) so the player retries — the next request
           // resolves the fresh URL from cache and streams normally.
+          timing.finish('error', { status: 503, errorClass: 'mega-enoent-transient' });
           return NextResponse.json(
             { error: 'MEGA is temporarily unavailable. Try again shortly.' },
             { status: 503, headers: { 'Retry-After': '2' } },
           );
         } catch {
+          timing.finish('error', { status: 410, errorClass: 'mega-enoent-persistent' });
           return NextResponse.json(
             { error: 'This file is no longer available on MEGA.' },
             { status: 410 },
           );
         }
       }
+      timing.finish('error', { status: 503, errorClass: `mega-${err.kind}` });
       return NextResponse.json(
         { error: 'MEGA is temporarily unavailable. Try again shortly.' },
         { status: 503 },
@@ -1394,6 +1597,7 @@ export async function handleMediaRequest(
       // retried, never touching shared jobs, never marking the video broken.
       // Debug level only; genuine server-side failures keep the warn below.
       console.debug(`[media] video ${videoId} client ${err.name} (normal, ignored)`);
+      timing.finish('disconnect', { status: 499, errorClass: 'client-abort' });
       // client went away - nothing to do
       return new NextResponse(null, { status: 499 });
     }
@@ -1406,6 +1610,7 @@ export async function handleMediaRequest(
         : err instanceof Error
           ? 'error'
           : 'unknown';
+    timing.finish('error', { status: 502, errorClass: errClass });
     console.warn(
       `[media] playback setup failed: ${JSON.stringify({
         ...logCtx.safeFields(),
@@ -1424,13 +1629,22 @@ export async function handleMediaRequest(
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ videoId: string }> }) {
+  const { videoId } = await params;
+  const numericId = Number(videoId);
+  const timing = createStartupTiming({
+    videoId: Number.isInteger(numericId) && numericId > 0 ? numericId : null,
+    range: request.headers.get('range'),
+  });
+  timing.mark('request');
   const user = await getCurrentUser();
+  timing.mark('auth-ready');
   return handleMediaRequest(
     user?.id ?? null,
-    (await params).videoId,
+    videoId,
     request.headers,
     request.signal,
     undefined,
     request.method,
+    timing,
   );
 }

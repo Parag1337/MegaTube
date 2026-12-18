@@ -34,6 +34,7 @@ import path from 'node:path';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { Readable, Transform } from 'node:stream';
 import { needsRemuxForContainer } from './container';
+import type { StartupTiming } from './startup-timing';
 import {
   MAX_SOURCE_FETCH_ATTEMPTS,
   isResumeableUpstreamStatus,
@@ -62,7 +63,10 @@ export const REMUXED_MIME_TYPE = 'video/mp4';
  * (navigation, reload, Range cancellation) are always harmless while genuine
  * upstream errors still reach the client (one error, never a throw).
  */
-export function nodeToWebSafe(nodeStream: Readable): ReadableStream<Uint8Array> {
+export function nodeToWebSafe(
+  nodeStream: Readable,
+  onCancel?: () => void,
+): ReadableStream<Uint8Array> {
   let closed = false;
   return new ReadableStream<Uint8Array>({
     start(controller) {
@@ -117,8 +121,15 @@ export function nodeToWebSafe(nodeStream: Readable): ReadableStream<Uint8Array> 
       if (!closed) nodeStream.resume();
     },
     cancel() {
-      // Browser abort: destroy upstream (aborts the MEGA read / file read).
+      // Browser abort: notify the download route before destroying upstream
+      // so a consumer cancel is classified as cancellation (resource release)
+      // rather than an integrity failure.
       closed = true;
+      try {
+        onCancel?.();
+      } catch {
+        // optional observer must never break teardown
+      }
       nodeStream.destroy();
     },
   });
@@ -272,6 +283,8 @@ export interface RemuxSource {
    * when the DB/fa:8 value was already available or probing fails.
    */
   onDurationKnown?: (seconds: number) => void;
+  /** P0 startup timing for the request that creates this job (shared marks). */
+  timing?: StartupTiming;
 }
 
 function ffmpegBin(): string {
@@ -825,6 +838,10 @@ interface LiveSubscriber {
 
 export interface LiveRemuxJob {
   videoId: number;
+  /** Safe correlation id for startup diagnostics (never a URL or key). */
+  jobId: string;
+  /** Startup timing of the creating request (shared stage marks). */
+  timing?: StartupTiming;
   /** DIAG: total bytes broadcast to subscribers (live stream pacing). */
   xBroadcastBytes: number;
   /** DIAG: wall-clock ms of the job start (server-side timeline). */
@@ -1166,6 +1183,7 @@ function broadcast(job: LiveRemuxJob, chunk: Buffer): void {
 function endBroadcast(job: LiveRemuxJob, err: unknown): void {
   job.liveEnded = true;
   job.liveError = err ?? null;
+  job.timing?.mark('live-ended');
   console.warn(
     `[livejob] ${job.videoId} endBroadcast at +${Date.now() - job.xStartedAt}ms err=${err instanceof Error ? err.message.slice(0, 60) : typeof err} sent=${job.xBroadcastBytes}`,
   );
@@ -1317,8 +1335,11 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
   // (their resources are already committed).
   checkMediaTempBudget(src.size);
 
+  const jobId = `${src.videoId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const job: LiveRemuxJob = {
     videoId: src.videoId,
+    jobId,
+    timing: src.timing,
     xBroadcastBytes: 0,
     xStartedAt: Date.now(),
     spoolPath: '',
@@ -1342,7 +1363,10 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
     xReadyReject: null,
     xJoinedCount: 0,
   };
-  console.warn(`[livejob] ${src.videoId} start size=${src.size}`);
+  src.timing?.mark('job-created');
+  src.timing?.setJobId(jobId);
+  src.timing?.setSource('cold');
+  console.warn(`[livejob] ${src.videoId} start job=${jobId} size=${src.size}`);
   liveJobs.set(src.videoId, job);
   // NOTE: no grace timer is armed here. Arming happens only when interest
   // demonstrably empties: a subscriber detaching to zero, a waiter settling
@@ -1667,12 +1691,14 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
       // complete on disk — serve live from the file and skip MEGA entirely
       // (no fetch, no extra request).
       const sourceCompleteLocally = src.size > 0 && initialFrontier >= src.size;
+      if (!sourceCompleteLocally) job.timing?.mark('upstream-start');
       const upstream = sourceCompleteLocally
         ? null
         : await src.fetchCiphertext(
             `${src.upstreamUrl}/${firstParams.rangeStart}-${src.size - 1}`,
             job.abortController.signal,
           );
+      if (!sourceCompleteLocally) job.timing?.mark('upstream-headers');
       if (!sourceCompleteLocally && (!upstream || !upstream.ok || !upstream.body)) {
         const st = upstream?.status ?? 0;
         const err = Object.assign(new Error(`upstream ${st}`), {
@@ -1792,6 +1818,7 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
             upstream.body as unknown as Parameters<typeof Readable.fromWeb>[0],
           );
 
+      job.timing?.mark('ffmpeg-spawn-start');
       liveProc = spawn(ffmpegBin(), [
         '-v', 'error',
         '-i', 'pipe:0',
@@ -1818,6 +1845,7 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
         '-f', 'mp4',
         'pipe:1',
       ]);
+      job.timing?.mark('ffmpeg-spawn');
       const ffOut = liveProc.stdout;
       const ffIn = liveProc.stdin;
       if (!ffOut || !ffIn) return fail(new Error('ffmpeg stdio unavailable'));
@@ -1848,6 +1876,7 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
             ? (patchFragmentedMp4Duration(rawInit, preKnown) ?? rawInit)
             : rawInit;
           job.initSpoolOffset = job.initSegment.length;
+          job.timing?.mark('init-ready');
           console.warn(
             `[livejob] ${src.videoId} init published ${job.initSegment.length}B eff=${preKnown ?? 'null'} at +${Date.now() - job.xStartedAt}ms`,
           );
@@ -1888,6 +1917,7 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
               wakeSpoolWaiters(job);
             })
             .then(() => {
+              job.timing?.mark('spool-init-durable');
               spoolInitWrittenResolve();
             })
            	.catch((err) => {
@@ -1899,7 +1929,12 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
           for (const w of job.waiters.splice(0)) w();
           initAccum = [];
         };
+        let sawFfOutput = false;
         ffOut.on('data', (c: Buffer) => {
+          if (!sawFfOutput) {
+            sawFfOutput = true;
+            job.timing?.mark('ffmpeg-first-output');
+          }
           // No Buffer.from copy here: Node allocates a fresh Buffer for every
           // stdout 'data' chunk (never reused), and each consumer (spool
           // appendFile, subscriber wake) either serializes the bytes
@@ -2130,8 +2165,13 @@ export function getOrCreateLiveRemuxJob(src: RemuxSource): LiveRemuxJob {
             cappedTailEnded = true;
             endFfInWhenDrained();
           });
+          job.timing?.mark('decrypt-start');
           nodeUpstream.pipe(decryptor as unknown as NodeJS.WritableStream);
           cappedTail.pipe(ws);
+          // Observers attach only AFTER every pipe/consumer is wired, so they
+          // never switch these streams into flowing mode early and drop bytes.
+          nodeUpstream.once('data', () => job.timing?.mark('upstream-first-byte'));
+          decryptor.once('data', () => job.timing?.mark('plaintext-first-byte'));
         });
       })();
 
@@ -2547,6 +2587,7 @@ export function createLiveResponse(
   endByte: number | null,
   signal?: AbortSignal,
   startOffset: number = 0,
+  timing?: StartupTiming,
 ): Response {
   // A viewer that went away during preflight must not leave a phantom
   // subscriber: the abort listener below would never fire for an
@@ -2554,10 +2595,15 @@ export function createLiveResponse(
   // (grace shutdown could never arm). Serve nothing and register nothing —
   // nobody is listening anymore.
   if (signal?.aborted) {
+    timing?.setStatus(204);
+    timing?.finish('aborted');
     return new Response(null, { status: 204 });
   }
   const sub: LiveSubscriber = { notify: () => {}, detached: false };
   job.subscribers.add(sub);
+  timing?.setJobId(job.jobId);
+  timing?.setSubscribers(job.subscribers.size);
+  timing?.setSource('cold');
   // Subscriber-aware lifecycle: this viewer keeps the job alive; its
   // departure may arm the zero-subscriber grace countdown.
   noteSubscriberAttached(job);
@@ -2573,6 +2619,7 @@ export function createLiveResponse(
   const detach = () => {
     if (!sub.detached) {
       sub.detached = true;
+      timing?.mark('disconnect');
       job.subscribers.delete(sub);
       noteSubscriberDetached(job);
       if (waiter) {
@@ -2598,6 +2645,7 @@ export function createLiveResponse(
       // The init bytes MUST be durable in the spool before anything is read
       // from it (the spool is the single source of byte-continuous truth).
       await Promise.race([job.spoolInitWritten, viewerGone]);
+      timing?.mark('stream-init-ready');
       console.warn(`[livejob] ${job.videoId} stream init-ready at +${Date.now() - job.xStartedAt}ms`);
       let sent = startOffset;
       for (;;) {
@@ -2629,10 +2677,12 @@ export function createLiveResponse(
             if (endByte !== null && sent + chunk.length > endByte + 1) {
               const head = chunk.subarray(0, endByte + 1 - sent);
               sent += head.length;
+              timing?.recordBytes(head.length);
               yield head;
               return;
             }
             sent += chunk.length;
+            timing?.recordBytes(chunk.length);
             yield chunk;
           }
           if (readErr) throw readErr;
@@ -2667,6 +2717,7 @@ export function createLiveResponse(
 
   const nodeStream = Readable.from(streamBytes() as unknown as Iterable<Uint8Array>);
   nodeStream.on('error', () => detach());
+  nodeStream.on('close', () => detach());
   const webOut = nodeToWebSafe(nodeStream);
 
   const headers = new Headers({
@@ -2691,9 +2742,17 @@ export function createLiveResponse(
     // stable byte range of a concrete prefix — advertise it honestly.
     headers.set('Accept-Ranges', 'bytes');
     headers.set('X-Media-Path', 'live-spool');
+    timing?.setPath('live-spool');
+    timing?.setSubscribers(job.subscribers.size);
+    timing?.setStatus(206);
+    timing?.mark('headers-sent');
     return new Response(webOut, { status: 206, headers });
   }
   headers.set('X-Media-Path', 'live');
+  timing?.setPath('live');
+  timing?.setSubscribers(job.subscribers.size);
+  timing?.setStatus(200);
+  timing?.mark('headers-sent');
   return new Response(webOut, { status: 200, headers });
 }
 
@@ -2702,6 +2761,16 @@ export function createLiveResponse(
  * validated against `size` (use the route's parseRange); 416 handling stays
  * with the caller so both paths share identical Range semantics.
  */
+function createTimingTap(timing: StartupTiming): Transform {
+  return new Transform({
+    transform(chunk, _encoding, callback) {
+      if (Buffer.isBuffer(chunk)) timing.recordBytes(chunk.length);
+      else if (typeof chunk === 'string') timing.recordBytes(Buffer.byteLength(chunk));
+      callback(null, chunk);
+    },
+  });
+}
+
 export function createCachedFileResponse(
   absPath: string,
   start: number,
@@ -2709,6 +2778,7 @@ export function createCachedFileResponse(
   size: number,
   signal?: AbortSignal,
   onDone?: () => void,
+  timing?: StartupTiming,
 ): Response {
   const nodeStream = fs.createReadStream(absPath, { start, end });
   if (onDone) nodeStream.once('close', onDone);
@@ -2724,8 +2794,16 @@ export function createCachedFileResponse(
       console.warn(`[media] cached file stream error: ${err.name}: ${err.message.slice(0, 80)}`);
     }
   });
-  const webOut = nodeToWebSafe(nodeStream);
+  const out = timing ? nodeStream.pipe(createTimingTap(timing)) : nodeStream;
+  if (timing) {
+    timing.setPath('warm-cache');
+    timing.setStatus(200);
+    timing.mark('headers-sent');
+    out.once('close', () => timing.mark('disconnect'));
+  }
+  const webOut = nodeToWebSafe(out);
   const partial = !(start === 0 && end === size - 1);
+  if (timing) timing.setStatus(partial ? 206 : 200);
   const headers = new Headers({
     'Content-Type': REMUXED_MIME_TYPE,
     'Accept-Ranges': 'bytes',

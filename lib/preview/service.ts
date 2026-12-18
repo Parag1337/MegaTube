@@ -34,6 +34,7 @@ import {
   writeSidecarAtomic,
 } from './cache';
 import {
+  previewAutoGenerationEnabled,
   previewColdTimelineScenes,
   previewDisabled,
   previewFfmpegTimeoutMs,
@@ -1206,6 +1207,9 @@ export async function handlePreviewMeta(
 
   const want = parseWant(request.want);
   const version = previewGenerationVersion();
+  // P0: automatic generation is archived by default. Ready disk artifacts are
+  // still reported/served below; only the enqueue/start side is gated.
+  const autoGenerationEnabled = previewAutoGenerationEnabled();
   const base: MetaResponse = { videoId, status: 'unavailable', hover: null, errorCode: null, reason: null, timeline: null };
 
   if (previewDisabled()) {
@@ -1247,6 +1251,10 @@ export async function handlePreviewMeta(
         scenes: sidecar.hover.scenes ?? [],
       };
       void touchPreview(videoId);
+    } else if (!autoGenerationEnabled) {
+      hoverStatus = 'unavailable';
+      base.errorCode = 'auto_generation_disabled';
+      base.reason = 'Automatic preview generation is disabled.';
     } else {
       const fingerprint = sourceFingerprintFor({
         megaNodeId: video.megaNodeId,
@@ -1315,6 +1323,9 @@ export async function handlePreviewMeta(
     } else if (timelineInFlight) {
       timelineStatus = 'generating';
       reason = null;
+    } else if (!autoGenerationEnabled) {
+      timelineStatus = 'unavailable';
+      reason = 'auto-generation-disabled';
     } else if (video.fileSize === null || !video.megaNodeId) {
       // Without a source identity there is nothing bounded to acquire.
       timelineStatus = 'unavailable';

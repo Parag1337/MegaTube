@@ -1,62 +1,41 @@
 /**
- * Regression tests for the MAIN WEBSITE authentication navigation and
- * error handling (NOT MEGA account auth):
+ * Clerk authentication navigation and session regressions.
  *
- *   - /login shows a "Sign up" link that navigates to /register
- *   - /register shows a "Log in" link that navigates to /login
- *   - the links work with a real touch tap on an emulated Android Chrome
- *     device (regression for the LAN/Tailscale phone-testing scenario)
- *   - invalid login credentials produce a clean error (no session)
- *   - nonexistent account produces a clean error (no session)
- *   - the header Logout (HTML form action) redirects to /login (the public
- *     landing page) instead of landing on a raw JSON endpoint
- *
- * The registration/login/logout/session mechanics themselves are covered by
- * tests/e2e/auth.spec.mjs; this file guards the navigation + error UX.
+ * Replaces the old local-form navigation suite. Clerk owns the credential
+ * forms now; this file guards the routes and mobile link behavior MegaTube
+ * controls, plus the combined Clerk + legacy sign-out path.
  */
 
 import { test, expect } from '@playwright/test';
+import { canSignInWithClerk, signInWithClerk } from './clerk-auth.mjs';
 
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 
-function randomEmail() {
-  return `nav-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
-}
-
-test.describe('auth navigation links', () => {
-  test('/login has a working "Sign up" link to /register', async ({ page }) => {
+test.describe('Clerk route compatibility', () => {
+  test('/login redirects to /sign-in and /register to /sign-up', async ({ page }) => {
     await page.goto(`${BASE}/login`);
-    await page.waitForLoadState('networkidle');
+    await page.waitForURL('**/sign-in');
+    expect(new URL(page.url()).pathname).toBe('/sign-in');
 
-    const signup = page.locator('a[href="/register"]').last();
-    await expect(signup).toBeVisible();
-    await expect(signup).toHaveAttribute('href', '/register');
-
-    await signup.click();
-    await page.waitForURL('**/register');
-    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
-  });
-
-  test('/register has a working "Log in" link to /login', async ({ page }) => {
     await page.goto(`${BASE}/register`);
-    await page.waitForLoadState('networkidle');
-
-    // Scoped to <main>: the mobile bottom nav also links to /login but is
-    // hidden on desktop viewports.
-    const login = page.locator('main a[href="/login"]').last();
-    await expect(login).toBeVisible();
-    await expect(login).toHaveAttribute('href', '/login');
-
-    await login.click();
-    await page.waitForURL('**/login');
-    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+    await page.waitForURL('**/sign-up');
+    expect(new URL(page.url()).pathname).toBe('/sign-up');
   });
 
-  // The original bug report came from Android Chrome over the LAN/Tailscale
-  // URL. A native <a> tap cannot be broken by JS, but this guards against a
-  // future regression (e.g. someone converting the link to an onClick
-  // handler) on exactly the device class that reported it.
-  test('signup link works via touch tap on emulated Android Chrome', async ({ browser }) => {
+  test('sign-in and sign-up pages cross-link', async ({ page }) => {
+    await page.goto(`${BASE}/sign-in`);
+    const signUp = page.locator('a[href="/sign-up"]').last();
+    await expect(signUp).toBeVisible({ timeout: 20_000 });
+    await signUp.click();
+    await page.waitForURL('**/sign-up');
+
+    const signIn = page.locator('a[href="/sign-in"]').last();
+    await expect(signIn).toBeVisible({ timeout: 20_000 });
+    await signIn.click();
+    await page.waitForURL('**/sign-in');
+  });
+
+  test('sign-up link works via touch tap on emulated Android Chrome', async ({ browser }) => {
     const context = await browser.newContext({
       userAgent:
         'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
@@ -66,75 +45,69 @@ test.describe('auth navigation links', () => {
     });
     const page = await context.newPage();
     try {
-      await page.goto(`${BASE}/login`);
-      await page.waitForLoadState('networkidle');
-
-      await page.locator('a[href="/register"]').last().tap();
-      await page.waitForURL('**/register');
-      await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+      await page.goto(`${BASE}/sign-in`);
+      const signUp = page.locator('a[href="/sign-up"]').last();
+      await expect(signUp).toBeVisible({ timeout: 20_000 });
+      await signUp.tap();
+      await page.waitForURL('**/sign-up');
     } finally {
       await context.close();
     }
   });
-});
 
-test.describe('login error handling', () => {
-  test('invalid password shows a clean error and does not log in', async ({ page }) => {
-    const email = randomEmail();
-    // Register a real account first so the email exists.
-    await page.goto(`${BASE}/register`);
-    await page.fill('input#email', email);
-    await page.fill('input#password', 'password1234');
-    await page.fill('input#confirm', 'password1234');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/account');
-
-    // Log out, then try a wrong password.
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await page.goto(`${BASE}/login`);
-    await page.fill('input#email', email);
-    await page.fill('input#password', 'definitely-wrong-password');
-    await page.click('button[type="submit"]');
-
-    await expect(page.locator('text=Invalid email or password.')).toBeVisible();
-    await expect(page).toHaveURL(/\/login/);
-    // No session may have been established.
-    await page.goto(`${BASE}/account`);
-    await page.waitForURL('**/login');
-  });
-
-  test('nonexistent account shows a clean error', async ({ page }) => {
-    await page.goto(`${BASE}/login`);
-    await page.fill('input#email', 'does-not-exist-9x7@example.com');
-    await page.fill('input#password', 'password1234');
-    await page.click('button[type="submit"]');
-
-    await expect(page.locator('text=Invalid email or password.')).toBeVisible();
-    await expect(page).toHaveURL(/\/login/);
+  test('signed-out protected route preserves the return URL', async ({ page }) => {
+    await page.goto(`${BASE}/account/settings`);
+    await page.waitForURL('**/sign-in**');
+    const url = new URL(page.url());
+    expect(url.pathname).toBe('/sign-in');
+    expect(url.searchParams.get('redirect_url')).toContain('/account/settings');
   });
 });
 
-test.describe('logout as HTML form action', () => {
-  test('account-menu sign out redirects home and clears the session', async ({ page }) => {
-    const email = randomEmail();
-    await page.goto(`${BASE}/register`);
-    await page.fill('input#email', email);
-    await page.fill('input#password', 'password1234');
-    await page.fill('input#confirm', 'password1234');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/account');
+test.describe('authenticated sign-out', () => {
+  test.skip(
+    !canSignInWithClerk(),
+    'requires CLERK_SECRET_KEY and E2E_CLERK_USER_ID for a Clerk fixture user',
+  );
 
-    // The account-menu Sign out is a native form POST to /api/auth/logout.
-    // It must land the user on a real page (not a JSON document at the API
-    // path). /login is the correct landing: the home page requires
-    // authentication.
-    await page.getByRole('button', { name: 'Account menu' }).click();
-    await page.getByRole('menuitem', { name: 'Sign out' }).click();
-    await page.waitForURL('**/login');
-    await expect(page).toHaveURL(/\/login$/);
+  test('Shuffle nav tracks the query string in the unsuspended shell', async ({ page }) => {
+    await signInWithClerk(page);
 
-    // Session is really gone: protected route bounces to /login.
+    await page.goto(`${BASE}/search?q=%23random`, { waitUntil: 'networkidle' });
+    const shuffle = page.locator('a[href="/search?q=%23random"]');
+    await expect(shuffle.first()).toHaveAttribute('aria-current', 'page');
+
+    await page.goto(`${BASE}/search?q=ordinary`, { waitUntil: 'networkidle' });
+    await expect(shuffle.first()).not.toHaveAttribute('aria-current', 'page');
+
+    // Same-path query navigation is the case a layout-level hook must not
+    // miss: the pathname stays /search, only the query changes.
+    const visibleShuffle = page.locator('a[href="/search?q=%23random"]:visible').first();
+    await visibleShuffle.click();
+    await page.waitForURL(/q=%23random/);
+    await expect(visibleShuffle).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('Clerk user-menu sign-out lands on /sign-in and clears the session', async ({ page }) => {
+    await signInWithClerk(page);
+    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Open user menu' }).click();
+    await page.getByText('Sign out', { exact: true }).click();
+    await page.waitForURL('**/sign-in**');
+    expect(new URL(page.url()).pathname).toBe('/sign-in');
+
+    await expect
+      .poll(
+        async () => {
+          const cookies = await page.context().cookies();
+          return cookies.find((c) => c.name === '__client_uat')?.value;
+        },
+        { timeout: 10_000 },
+      )
+      .toBe('0');
+
     await page.goto(`${BASE}/account`);
-    await page.waitForURL('**/login');
+    await page.waitForURL('**/sign-in**');
+    expect(new URL(page.url()).pathname).toBe('/sign-in');
   });
 });

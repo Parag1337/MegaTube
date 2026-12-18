@@ -7,8 +7,8 @@
  */
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { UserButton, useClerk, useUser } from '@clerk/nextjs';
 import { SearchBar } from '@/components/SearchBar';
 import { useSessionState, SessionProvider } from '@/components/useSession';
@@ -216,17 +216,16 @@ function UserMenu({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const { signOut: clerkSignOut, user: clerkUser } = useClerk();
+  const { signOut: clerkSignOut } = useClerk();
   const close = () => setOpen(false);
 
   async function handleSignOut() {
-    // Clear the legacy website session, then Clerk (if present), so the
-    // user is signed out of both identity layers. /sign-in is the public
-    // authentication entry point (the home page requires auth).
+    // Clear the legacy website session, then Clerk. Always invoke Clerk's
+    // signOut: useClerk().user can still be null on the first render before
+    // Clerk hydrates, and gating on it left the Clerk session alive.
+    // /sign-in is the public authentication entry point.
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    if (clerkUser) {
-      await clerkSignOut({ redirectUrl: '/sign-in' }).catch(() => {});
-    }
+    await clerkSignOut({ redirectUrl: '/sign-in' }).catch(() => {});
     router.push('/sign-in');
     router.refresh();
   }
@@ -361,10 +360,66 @@ function ShellInner({
   );
 }
 
+/**
+ * Query string without `useSearchParams()`, which would force the whole app
+ * shell (including `children`) behind a Suspense boundary. Streaming the
+ * shell first is what makes `notFound()` answer HTTP 200; reading the
+ * location directly keeps 404s real while still driving the Shuffle active
+ * state.
+ *
+ * Next's App Router does not emit a public navigation event. A same-path
+ * query change (/search?q=a -> /search?q=b) does not re-render this layout,
+ * so popstate alone is insufficient. Patch the two history methods once and
+ * notify subscribers after the URL is applied; popstate covers back/forward.
+ */
+type LocationListener = () => void;
+const locationListeners = new Set<LocationListener>();
+let historyPatched = false;
+
+function notifyLocation(): void {
+  for (const listener of locationListeners) listener();
+}
+
+function patchHistory(): void {
+  if (historyPatched || typeof window === 'undefined') return;
+  historyPatched = true;
+  const originalPushState = window.history.pushState.bind(window.history);
+  const originalReplaceState = window.history.replaceState.bind(window.history);
+  window.history.pushState = (...args: Parameters<History['pushState']>) => {
+    originalPushState(...args);
+    notifyLocation();
+  };
+  window.history.replaceState = (...args: Parameters<History['replaceState']>) => {
+    originalReplaceState(...args);
+    notifyLocation();
+  };
+}
+
+function subscribeLocation(callback: LocationListener): () => void {
+  patchHistory();
+  locationListeners.add(callback);
+  window.addEventListener('popstate', callback);
+  return () => {
+    locationListeners.delete(callback);
+    window.removeEventListener('popstate', callback);
+  };
+}
+
+function getLocationSearch(): string {
+  return window.location.search;
+}
+
+function getServerSearch(): string {
+  return '';
+}
+
+function useLocationSearch(): string {
+  return useSyncExternalStore(subscribeLocation, getLocationSearch, getServerSearch);
+}
+
 function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const search = searchParams?.toString() ?? '';
+  const search = useLocationSearch();
 
   // Hooks must run unconditionally on every render (Rules of Hooks).
   // They are hoisted above the auth-route early return so navigating
@@ -658,9 +713,5 @@ export function AppShell({
   children: React.ReactNode;
   initialUser?: { id: string; email: string; createdAt: string } | null;
 }) {
-  return (
-    <Suspense>
-      <ShellInner initialUser={initialUser}>{children}</ShellInner>
-    </Suspense>
-  );
+  return <ShellInner initialUser={initialUser}>{children}</ShellInner>;
 }

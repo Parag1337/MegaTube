@@ -440,6 +440,10 @@ npm run dev
 
 For a production-style server run `npm run build && npm start`.
 
+Render deployment, migrations, health checks, rollback, and the current
+credential/dependency blockers are documented in
+[`docs/RENDER-DEPLOYMENT-CHECKLIST.md`](docs/RENDER-DEPLOYMENT-CHECKLIST.md).
+
 **First run:** sign up (or log in), open **Account → MEGA accounts → Add MEGA
 account**, enter your MEGA credentials, and the first sync starts automatically.
 Your private library appears on Home / Library as soon as videos finish indexing.

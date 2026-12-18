@@ -406,7 +406,10 @@ export const ModelName = {
   WatchlistItem: 'WatchlistItem',
   SavedVideo: 'SavedVideo',
   SavedFolder: 'SavedFolder',
-  WatchHistory: 'WatchHistory'
+  WatchHistory: 'WatchHistory',
+  DownloadBatch: 'DownloadBatch',
+  DownloadBatchItem: 'DownloadBatchItem',
+  UndownloadedVideo: 'UndownloadedVideo'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -422,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "creator" | "video" | "user" | "previewGenerationJob" | "megaAccount" | "session" | "watchlistItem" | "savedVideo" | "savedFolder" | "watchHistory"
+    modelProps: "creator" | "video" | "user" | "previewGenerationJob" | "megaAccount" | "session" | "watchlistItem" | "savedVideo" | "savedFolder" | "watchHistory" | "downloadBatch" | "downloadBatchItem" | "undownloadedVideo"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1166,6 +1169,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DownloadBatch: {
+      payload: Prisma.$DownloadBatchPayload<ExtArgs>
+      fields: Prisma.DownloadBatchFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DownloadBatchFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DownloadBatchFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>
+        }
+        findFirst: {
+          args: Prisma.DownloadBatchFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DownloadBatchFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>
+        }
+        findMany: {
+          args: Prisma.DownloadBatchFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>[]
+        }
+        create: {
+          args: Prisma.DownloadBatchCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>
+        }
+        createMany: {
+          args: Prisma.DownloadBatchCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DownloadBatchCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>[]
+        }
+        delete: {
+          args: Prisma.DownloadBatchDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>
+        }
+        update: {
+          args: Prisma.DownloadBatchUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>
+        }
+        deleteMany: {
+          args: Prisma.DownloadBatchDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DownloadBatchUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DownloadBatchUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>[]
+        }
+        upsert: {
+          args: Prisma.DownloadBatchUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchPayload>
+        }
+        aggregate: {
+          args: Prisma.DownloadBatchAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDownloadBatch>
+        }
+        groupBy: {
+          args: Prisma.DownloadBatchGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DownloadBatchGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DownloadBatchCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DownloadBatchCountAggregateOutputType> | number
+        }
+      }
+    }
+    DownloadBatchItem: {
+      payload: Prisma.$DownloadBatchItemPayload<ExtArgs>
+      fields: Prisma.DownloadBatchItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DownloadBatchItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DownloadBatchItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>
+        }
+        findFirst: {
+          args: Prisma.DownloadBatchItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DownloadBatchItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>
+        }
+        findMany: {
+          args: Prisma.DownloadBatchItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>[]
+        }
+        create: {
+          args: Prisma.DownloadBatchItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>
+        }
+        createMany: {
+          args: Prisma.DownloadBatchItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DownloadBatchItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>[]
+        }
+        delete: {
+          args: Prisma.DownloadBatchItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>
+        }
+        update: {
+          args: Prisma.DownloadBatchItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.DownloadBatchItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DownloadBatchItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DownloadBatchItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.DownloadBatchItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DownloadBatchItemPayload>
+        }
+        aggregate: {
+          args: Prisma.DownloadBatchItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDownloadBatchItem>
+        }
+        groupBy: {
+          args: Prisma.DownloadBatchItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DownloadBatchItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DownloadBatchItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DownloadBatchItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    UndownloadedVideo: {
+      payload: Prisma.$UndownloadedVideoPayload<ExtArgs>
+      fields: Prisma.UndownloadedVideoFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UndownloadedVideoFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UndownloadedVideoFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>
+        }
+        findFirst: {
+          args: Prisma.UndownloadedVideoFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UndownloadedVideoFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>
+        }
+        findMany: {
+          args: Prisma.UndownloadedVideoFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>[]
+        }
+        create: {
+          args: Prisma.UndownloadedVideoCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>
+        }
+        createMany: {
+          args: Prisma.UndownloadedVideoCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UndownloadedVideoCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>[]
+        }
+        delete: {
+          args: Prisma.UndownloadedVideoDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>
+        }
+        update: {
+          args: Prisma.UndownloadedVideoUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>
+        }
+        deleteMany: {
+          args: Prisma.UndownloadedVideoDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UndownloadedVideoUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UndownloadedVideoUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>[]
+        }
+        upsert: {
+          args: Prisma.UndownloadedVideoUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UndownloadedVideoPayload>
+        }
+        aggregate: {
+          args: Prisma.UndownloadedVideoAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUndownloadedVideo>
+        }
+        groupBy: {
+          args: Prisma.UndownloadedVideoGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UndownloadedVideoGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UndownloadedVideoCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UndownloadedVideoCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1378,6 +1603,58 @@ export const WatchHistoryScalarFieldEnum = {
 } as const
 
 export type WatchHistoryScalarFieldEnum = (typeof WatchHistoryScalarFieldEnum)[keyof typeof WatchHistoryScalarFieldEnum]
+
+
+export const DownloadBatchScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  source: 'source',
+  status: 'status',
+  total: 'total',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type DownloadBatchScalarFieldEnum = (typeof DownloadBatchScalarFieldEnum)[keyof typeof DownloadBatchScalarFieldEnum]
+
+
+export const DownloadBatchItemScalarFieldEnum = {
+  id: 'id',
+  batchId: 'batchId',
+  videoId: 'videoId',
+  position: 'position',
+  status: 'status',
+  jobId: 'jobId',
+  attempts: 'attempts',
+  error: 'error',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type DownloadBatchItemScalarFieldEnum = (typeof DownloadBatchItemScalarFieldEnum)[keyof typeof DownloadBatchItemScalarFieldEnum]
+
+
+export const UndownloadedVideoScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  videoId: 'videoId',
+  title: 'title',
+  thumbnail: 'thumbnail',
+  failureReason: 'failureReason',
+  attempts: 'attempts',
+  lastAttemptId: 'lastAttemptId',
+  firstFailedAt: 'firstFailedAt',
+  lastFailedAt: 'lastFailedAt',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UndownloadedVideoScalarFieldEnum = (typeof UndownloadedVideoScalarFieldEnum)[keyof typeof UndownloadedVideoScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1647,6 +1924,9 @@ export type GlobalOmitConfig = {
   savedVideo?: Prisma.SavedVideoOmit
   savedFolder?: Prisma.SavedFolderOmit
   watchHistory?: Prisma.WatchHistoryOmit
+  downloadBatch?: Prisma.DownloadBatchOmit
+  downloadBatchItem?: Prisma.DownloadBatchItemOmit
+  undownloadedVideo?: Prisma.UndownloadedVideoOmit
 }
 
 /* Types for Logging */

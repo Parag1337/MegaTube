@@ -44,15 +44,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // the server HTML; the pre-paint inline script already set data-theme so
   // there is no visible flash).
   useEffect(() => {
-    let stored: ThemeChoice = 'system';
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw === 'light' || raw === 'dark' || raw === 'system') stored = raw;
-    } catch {
-      // private mode - fall back to system
-    }
-    setThemeState(stored);
-    setResolved(resolveChoice(stored));
+    // Deferred a tick so hydration never synchronously setState from an
+    // effect body (React 19 lint rule). The inline script has already applied
+    // the correct data-theme before paint, so there is no visible flash.
+    const timer = setTimeout(() => {
+      let stored: ThemeChoice = 'system';
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw === 'light' || raw === 'dark' || raw === 'system') stored = raw;
+      } catch {
+        // private mode - fall back to system
+      }
+      setThemeState(stored);
+      setResolved(resolveChoice(stored));
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Follow OS changes while in system mode.

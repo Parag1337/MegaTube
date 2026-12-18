@@ -105,7 +105,13 @@ export function VideoActions({
     setDownloading(true);
     setError('');
     try {
-      const result = await startDownload(videoId);
+      const result = await startDownload(videoId, {
+        onJobUpdate: (job) => {
+          if (job.status === 'failed') {
+            setError(job.error ?? 'The download failed. Retry it.');
+          }
+        },
+      });
       if (!result.started && result.reason === 'error') {
         setError(result.message ?? 'Could not start the download.');
       }

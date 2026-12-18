@@ -20,6 +20,7 @@ process.env.DATABASE_URL = db.url;
 const previewDir = fs.mkdtempSync(path.join(os.tmpdir(), 'megatube-preview-worker-failure-'));
 process.env.PREVIEW_CACHE_DIR = previewDir;
 process.env.PG_KEEPALIVE_MIN = '0';
+process.env.PREVIEW_AUTO_GENERATE = '1';
 process.env.PREVIEW_WORKER_DISABLED = '1';
 
 let prisma: typeof import('@/lib/db').prisma;

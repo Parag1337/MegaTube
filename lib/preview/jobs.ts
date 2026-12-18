@@ -26,6 +26,7 @@ import {
   cleanupFailedPreviewArtifacts,
 } from './cache';
 import {
+  previewAutoGenerationEnabled,
   previewDeleteAllBatchSize,
   previewGenerationVersion,
   previewJobMaxAttempts,
@@ -36,6 +37,8 @@ import {
   previewJobRetryBaseMs,
   previewJobRetryMaxMs,
   previewJobStarvationMs,
+  previewPriorityHover,
+  previewPriorityManual,
   previewPrioritySync,
   previewStatsCacheTtlMs,
   previewStatsMinRefreshMs,
@@ -569,6 +572,9 @@ export async function enqueueSyncPreviewJobs(
   userId: string,
   megaAccountId: number,
 ): Promise<EnsureManyResult | null> {
+  // P0: automatic preview generation is archived by default; sync must not
+  // fill the worker backlog with ffmpeg/MEGA work that competes with playback.
+  if (!previewAutoGenerationEnabled()) return null;
   const prefs = await prisma.user.findUnique({
     where: { id: userId },
     select: { previewAutoGenerate: true, previewPaused: true },
@@ -582,6 +588,31 @@ export async function enqueueSyncPreviewJobs(
     retryEligibleFailed: false,
     verifyArtifacts: true,
   });
+}
+
+/**
+ * Manual "Generate Missing Previews" promotion (P0 preview isolation): when
+ * automatic generation is archived, a sync-created pending job sits below the
+ * worker's manual-priority claim band. An explicit admin run promotes those
+ * pending rows to manual priority so the action still works without enabling
+ * automatic generation.
+ */
+export async function promotePendingPreviewJobsForManualRun(userId: string): Promise<number> {
+  const floor = previewPriorityManual();
+  const ceiling = previewPriorityHover();
+  const result = await prisma.previewGenerationJob.updateMany({
+    where: {
+      status: { in: ['pending', 'queued'] },
+      OR: [{ priority: { lt: floor } }, { priority: { gte: ceiling } }],
+      video: { megaAccount: { userId } },
+    },
+    data: { priority: floor },
+  });
+  if (result.count > 0) {
+    invalidatePreviewStatsCache();
+    wakePreviewWorkerSafe();
+  }
+  return result.count;
 }
 
 /** Run async work with at most `limit` concurrent callbacks. */
@@ -627,6 +658,14 @@ export interface ClaimedJob {
  */
 export async function claimNextPreviewJob(workerId: string, leaseMs: number): Promise<ClaimedJob | null> {
   const starvationMs = previewJobStarvationMs();
+  // P0 preview isolation: with automatic generation archived, the worker
+  // must not consume old auto backlog (sync priority 10 or hover priority
+  // 100). It may still claim the explicit manual band [manual, hover) so
+  // admin-triggered generation continues to work. Re-enabling automatic
+  // generation (PREVIEW_AUTO_GENERATE=1) restores the full queue.
+  const manualOnly = !previewAutoGenerationEnabled();
+  const manualPriority = previewPriorityManual();
+  const hoverPriority = previewPriorityHover();
   return prisma.$transaction(async (tx) => {
     // One global generation slot, not one slot per process. Two web/worker
     // processes can run this transaction at the same time; the advisory lock
@@ -648,6 +687,8 @@ export async function claimNextPreviewJob(workerId: string, leaseMs: number): Pr
       WHERE j."status" IN ('pending', 'queued')
         AND j."nextRetryAt" <= ${utcNow}
         AND u."previewPaused" = false
+        AND (${manualOnly}::boolean = false
+             OR (j."priority" >= ${manualPriority} AND j."priority" < ${hoverPriority}))
         -- A revoked session cannot generate previews; keep the durable
         -- backlog pending until the owner reconnects instead of burning
         -- attempts against guaranteed failures.

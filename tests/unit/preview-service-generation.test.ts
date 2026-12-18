@@ -20,6 +20,7 @@ import { spawnSync } from 'node:child_process';
 const previewDir = fs.mkdtempSync(path.join(os.tmpdir(), 'megatube-preview-generation-'));
 process.env.PREVIEW_CACHE_DIR = previewDir;
 process.env.PREVIEW_FFMPEG_TIMEOUT_MS = '30000';
+process.env.PREVIEW_AUTO_GENERATE = '1';
 
 const hasFfmpeg = (() => {
   try {

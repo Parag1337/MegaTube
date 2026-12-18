@@ -213,6 +213,8 @@ export type UserWhereInput = {
   savedVideos?: Prisma.SavedVideoListRelationFilter
   savedFolders?: Prisma.SavedFolderListRelationFilter
   watchHistory?: Prisma.WatchHistoryListRelationFilter
+  downloadBatches?: Prisma.DownloadBatchListRelationFilter
+  undownloaded?: Prisma.UndownloadedVideoListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -231,6 +233,8 @@ export type UserOrderByWithRelationInput = {
   savedVideos?: Prisma.SavedVideoOrderByRelationAggregateInput
   savedFolders?: Prisma.SavedFolderOrderByRelationAggregateInput
   watchHistory?: Prisma.WatchHistoryOrderByRelationAggregateInput
+  downloadBatches?: Prisma.DownloadBatchOrderByRelationAggregateInput
+  undownloaded?: Prisma.UndownloadedVideoOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -252,6 +256,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   savedVideos?: Prisma.SavedVideoListRelationFilter
   savedFolders?: Prisma.SavedFolderListRelationFilter
   watchHistory?: Prisma.WatchHistoryListRelationFilter
+  downloadBatches?: Prisma.DownloadBatchListRelationFilter
+  undownloaded?: Prisma.UndownloadedVideoListRelationFilter
 }, "id" | "email" | "clerkUserId">
 
 export type UserOrderByWithAggregationInput = {
@@ -298,6 +304,8 @@ export type UserCreateInput = {
   savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -316,6 +324,8 @@ export type UserUncheckedCreateInput = {
   savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -334,6 +344,8 @@ export type UserUpdateInput = {
   savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -352,6 +364,8 @@ export type UserUncheckedUpdateInput = {
   savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -523,6 +537,34 @@ export type UserUpdateOneRequiredWithoutWatchHistoryNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutWatchHistoryInput, Prisma.UserUpdateWithoutWatchHistoryInput>, Prisma.UserUncheckedUpdateWithoutWatchHistoryInput>
 }
 
+export type UserCreateNestedOneWithoutDownloadBatchesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDownloadBatchesInput, Prisma.UserUncheckedCreateWithoutDownloadBatchesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDownloadBatchesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutDownloadBatchesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDownloadBatchesInput, Prisma.UserUncheckedCreateWithoutDownloadBatchesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDownloadBatchesInput
+  upsert?: Prisma.UserUpsertWithoutDownloadBatchesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDownloadBatchesInput, Prisma.UserUpdateWithoutDownloadBatchesInput>, Prisma.UserUncheckedUpdateWithoutDownloadBatchesInput>
+}
+
+export type UserCreateNestedOneWithoutUndownloadedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUndownloadedInput, Prisma.UserUncheckedCreateWithoutUndownloadedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUndownloadedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutUndownloadedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUndownloadedInput, Prisma.UserUncheckedCreateWithoutUndownloadedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUndownloadedInput
+  upsert?: Prisma.UserUpsertWithoutUndownloadedInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutUndownloadedInput, Prisma.UserUpdateWithoutUndownloadedInput>, Prisma.UserUncheckedUpdateWithoutUndownloadedInput>
+}
+
 export type UserCreateWithoutCreatorsInput = {
   id?: string
   email: string
@@ -538,6 +580,8 @@ export type UserCreateWithoutCreatorsInput = {
   savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCreatorsInput = {
@@ -555,6 +599,8 @@ export type UserUncheckedCreateWithoutCreatorsInput = {
   savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCreatorsInput = {
@@ -588,6 +634,8 @@ export type UserUpdateWithoutCreatorsInput = {
   savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatorsInput = {
@@ -605,6 +653,8 @@ export type UserUncheckedUpdateWithoutCreatorsInput = {
   savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMegaAccountsInput = {
@@ -622,6 +672,8 @@ export type UserCreateWithoutMegaAccountsInput = {
   savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMegaAccountsInput = {
@@ -639,6 +691,8 @@ export type UserUncheckedCreateWithoutMegaAccountsInput = {
   savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMegaAccountsInput = {
@@ -672,6 +726,8 @@ export type UserUpdateWithoutMegaAccountsInput = {
   savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMegaAccountsInput = {
@@ -689,6 +745,8 @@ export type UserUncheckedUpdateWithoutMegaAccountsInput = {
   savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -706,6 +764,8 @@ export type UserCreateWithoutSessionsInput = {
   savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -723,6 +783,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -756,6 +818,8 @@ export type UserUpdateWithoutSessionsInput = {
   savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -773,6 +837,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutWatchlistInput = {
@@ -790,6 +856,8 @@ export type UserCreateWithoutWatchlistInput = {
   savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutWatchlistInput = {
@@ -807,6 +875,8 @@ export type UserUncheckedCreateWithoutWatchlistInput = {
   savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutWatchlistInput = {
@@ -840,6 +910,8 @@ export type UserUpdateWithoutWatchlistInput = {
   savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWatchlistInput = {
@@ -857,6 +929,8 @@ export type UserUncheckedUpdateWithoutWatchlistInput = {
   savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSavedVideosInput = {
@@ -874,6 +948,8 @@ export type UserCreateWithoutSavedVideosInput = {
   watchlist?: Prisma.WatchlistItemCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSavedVideosInput = {
@@ -891,6 +967,8 @@ export type UserUncheckedCreateWithoutSavedVideosInput = {
   watchlist?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSavedVideosInput = {
@@ -924,6 +1002,8 @@ export type UserUpdateWithoutSavedVideosInput = {
   watchlist?: Prisma.WatchlistItemUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSavedVideosInput = {
@@ -941,6 +1021,8 @@ export type UserUncheckedUpdateWithoutSavedVideosInput = {
   watchlist?: Prisma.WatchlistItemUncheckedUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSavedFoldersInput = {
@@ -958,6 +1040,8 @@ export type UserCreateWithoutSavedFoldersInput = {
   watchlist?: Prisma.WatchlistItemCreateNestedManyWithoutUserInput
   savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSavedFoldersInput = {
@@ -975,6 +1059,8 @@ export type UserUncheckedCreateWithoutSavedFoldersInput = {
   watchlist?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutUserInput
   savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSavedFoldersInput = {
@@ -1008,6 +1094,8 @@ export type UserUpdateWithoutSavedFoldersInput = {
   watchlist?: Prisma.WatchlistItemUpdateManyWithoutUserNestedInput
   savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSavedFoldersInput = {
@@ -1025,6 +1113,8 @@ export type UserUncheckedUpdateWithoutSavedFoldersInput = {
   watchlist?: Prisma.WatchlistItemUncheckedUpdateManyWithoutUserNestedInput
   savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutWatchHistoryInput = {
@@ -1042,6 +1132,8 @@ export type UserCreateWithoutWatchHistoryInput = {
   watchlist?: Prisma.WatchlistItemCreateNestedManyWithoutUserInput
   savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutWatchHistoryInput = {
@@ -1059,6 +1151,8 @@ export type UserUncheckedCreateWithoutWatchHistoryInput = {
   watchlist?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutUserInput
   savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
   savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutWatchHistoryInput = {
@@ -1092,6 +1186,8 @@ export type UserUpdateWithoutWatchHistoryInput = {
   watchlist?: Prisma.WatchlistItemUpdateManyWithoutUserNestedInput
   savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWatchHistoryInput = {
@@ -1109,6 +1205,192 @@ export type UserUncheckedUpdateWithoutWatchHistoryInput = {
   watchlist?: Prisma.WatchlistItemUncheckedUpdateManyWithoutUserNestedInput
   savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
   savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDownloadBatchesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  clerkUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  previewAutoGenerate?: boolean
+  previewPaused?: boolean
+  megaAccounts?: Prisma.MegaAccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  creators?: Prisma.CreatorCreateNestedManyWithoutUserInput
+  watchlist?: Prisma.WatchlistItemCreateNestedManyWithoutUserInput
+  savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
+  savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDownloadBatchesInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  clerkUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  previewAutoGenerate?: boolean
+  previewPaused?: boolean
+  megaAccounts?: Prisma.MegaAccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  creators?: Prisma.CreatorUncheckedCreateNestedManyWithoutUserInput
+  watchlist?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutUserInput
+  savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
+  savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDownloadBatchesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDownloadBatchesInput, Prisma.UserUncheckedCreateWithoutDownloadBatchesInput>
+}
+
+export type UserUpsertWithoutDownloadBatchesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDownloadBatchesInput, Prisma.UserUncheckedUpdateWithoutDownloadBatchesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDownloadBatchesInput, Prisma.UserUncheckedCreateWithoutDownloadBatchesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDownloadBatchesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDownloadBatchesInput, Prisma.UserUncheckedUpdateWithoutDownloadBatchesInput>
+}
+
+export type UserUpdateWithoutDownloadBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  previewAutoGenerate?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  previewPaused?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  megaAccounts?: Prisma.MegaAccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  creators?: Prisma.CreatorUpdateManyWithoutUserNestedInput
+  watchlist?: Prisma.WatchlistItemUpdateManyWithoutUserNestedInput
+  savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
+  savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDownloadBatchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  previewAutoGenerate?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  previewPaused?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  megaAccounts?: Prisma.MegaAccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  creators?: Prisma.CreatorUncheckedUpdateManyWithoutUserNestedInput
+  watchlist?: Prisma.WatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+  savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
+  savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutUndownloadedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  clerkUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  previewAutoGenerate?: boolean
+  previewPaused?: boolean
+  megaAccounts?: Prisma.MegaAccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  creators?: Prisma.CreatorCreateNestedManyWithoutUserInput
+  watchlist?: Prisma.WatchlistItemCreateNestedManyWithoutUserInput
+  savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
+  savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutUndownloadedInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  clerkUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  previewAutoGenerate?: boolean
+  previewPaused?: boolean
+  megaAccounts?: Prisma.MegaAccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  creators?: Prisma.CreatorUncheckedCreateNestedManyWithoutUserInput
+  watchlist?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutUserInput
+  savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
+  savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutUndownloadedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutUndownloadedInput, Prisma.UserUncheckedCreateWithoutUndownloadedInput>
+}
+
+export type UserUpsertWithoutUndownloadedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutUndownloadedInput, Prisma.UserUncheckedUpdateWithoutUndownloadedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutUndownloadedInput, Prisma.UserUncheckedCreateWithoutUndownloadedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutUndownloadedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutUndownloadedInput, Prisma.UserUncheckedUpdateWithoutUndownloadedInput>
+}
+
+export type UserUpdateWithoutUndownloadedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  previewAutoGenerate?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  previewPaused?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  megaAccounts?: Prisma.MegaAccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  creators?: Prisma.CreatorUpdateManyWithoutUserNestedInput
+  watchlist?: Prisma.WatchlistItemUpdateManyWithoutUserNestedInput
+  savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
+  savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutUndownloadedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  previewAutoGenerate?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  previewPaused?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  megaAccounts?: Prisma.MegaAccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  creators?: Prisma.CreatorUncheckedUpdateManyWithoutUserNestedInput
+  watchlist?: Prisma.WatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+  savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
+  savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1124,6 +1406,8 @@ export type UserCountOutputType = {
   savedVideos: number
   savedFolders: number
   watchHistory: number
+  downloadBatches: number
+  undownloaded: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1134,6 +1418,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   savedVideos?: boolean | UserCountOutputTypeCountSavedVideosArgs
   savedFolders?: boolean | UserCountOutputTypeCountSavedFoldersArgs
   watchHistory?: boolean | UserCountOutputTypeCountWatchHistoryArgs
+  downloadBatches?: boolean | UserCountOutputTypeCountDownloadBatchesArgs
+  undownloaded?: boolean | UserCountOutputTypeCountUndownloadedArgs
 }
 
 /**
@@ -1195,6 +1481,20 @@ export type UserCountOutputTypeCountWatchHistoryArgs<ExtArgs extends runtime.Typ
   where?: Prisma.WatchHistoryWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDownloadBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DownloadBatchWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountUndownloadedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UndownloadedVideoWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1212,6 +1512,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   savedVideos?: boolean | Prisma.User$savedVideosArgs<ExtArgs>
   savedFolders?: boolean | Prisma.User$savedFoldersArgs<ExtArgs>
   watchHistory?: boolean | Prisma.User$watchHistoryArgs<ExtArgs>
+  downloadBatches?: boolean | Prisma.User$downloadBatchesArgs<ExtArgs>
+  undownloaded?: boolean | Prisma.User$undownloadedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1257,6 +1559,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   savedVideos?: boolean | Prisma.User$savedVideosArgs<ExtArgs>
   savedFolders?: boolean | Prisma.User$savedFoldersArgs<ExtArgs>
   watchHistory?: boolean | Prisma.User$watchHistoryArgs<ExtArgs>
+  downloadBatches?: boolean | Prisma.User$downloadBatchesArgs<ExtArgs>
+  undownloaded?: boolean | Prisma.User$undownloadedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1272,6 +1576,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     savedVideos: Prisma.$SavedVideoPayload<ExtArgs>[]
     savedFolders: Prisma.$SavedFolderPayload<ExtArgs>[]
     watchHistory: Prisma.$WatchHistoryPayload<ExtArgs>[]
+    downloadBatches: Prisma.$DownloadBatchPayload<ExtArgs>[]
+    undownloaded: Prisma.$UndownloadedVideoPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1697,6 +2003,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   savedVideos<T extends Prisma.User$savedVideosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$savedVideosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavedVideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   savedFolders<T extends Prisma.User$savedFoldersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$savedFoldersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavedFolderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   watchHistory<T extends Prisma.User$watchHistoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$watchHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WatchHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  downloadBatches<T extends Prisma.User$downloadBatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$downloadBatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DownloadBatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  undownloaded<T extends Prisma.User$undownloadedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$undownloadedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UndownloadedVideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2301,6 +2609,54 @@ export type User$watchHistoryArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.WatchHistoryScalarFieldEnum | Prisma.WatchHistoryScalarFieldEnum[]
+}
+
+/**
+ * User.downloadBatches
+ */
+export type User$downloadBatchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DownloadBatch
+   */
+  select?: Prisma.DownloadBatchSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DownloadBatch
+   */
+  omit?: Prisma.DownloadBatchOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DownloadBatchInclude<ExtArgs> | null
+  where?: Prisma.DownloadBatchWhereInput
+  orderBy?: Prisma.DownloadBatchOrderByWithRelationInput | Prisma.DownloadBatchOrderByWithRelationInput[]
+  cursor?: Prisma.DownloadBatchWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DownloadBatchScalarFieldEnum | Prisma.DownloadBatchScalarFieldEnum[]
+}
+
+/**
+ * User.undownloaded
+ */
+export type User$undownloadedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UndownloadedVideo
+   */
+  select?: Prisma.UndownloadedVideoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UndownloadedVideo
+   */
+  omit?: Prisma.UndownloadedVideoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UndownloadedVideoInclude<ExtArgs> | null
+  where?: Prisma.UndownloadedVideoWhereInput
+  orderBy?: Prisma.UndownloadedVideoOrderByWithRelationInput | Prisma.UndownloadedVideoOrderByWithRelationInput[]
+  cursor?: Prisma.UndownloadedVideoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UndownloadedVideoScalarFieldEnum | Prisma.UndownloadedVideoScalarFieldEnum[]
 }
 
 /**

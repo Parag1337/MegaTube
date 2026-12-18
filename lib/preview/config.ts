@@ -378,3 +378,19 @@ export function previewArtifactCleanupMaxEntries(): number {
 export function previewDisabled(): boolean {
   return process.env.PREVIEW_DISABLED === '1';
 }
+
+/**
+ * P0 playback isolation: automatic timeline / hover / sync preview generation
+ * is ARCHIVED (default OFF) so preview downloads + ffmpeg runs cannot compete
+ * with foreground playback or batch downloads. Ready artifacts are still
+ * served, and manual/admin generation remains available (see the worker's
+ * manual-priority claim band in `lib/preview/jobs.ts`).
+ *
+ * Set PREVIEW_AUTO_GENERATE=1 (or true/on/yes) to explicitly re-enable.
+ */
+export function previewAutoGenerationEnabled(): boolean {
+  const raw = process.env.PREVIEW_AUTO_GENERATE;
+  if (!raw) return false;
+  const value = raw.trim().toLowerCase();
+  return value === '1' || value === 'true' || value === 'on' || value === 'yes';
+}

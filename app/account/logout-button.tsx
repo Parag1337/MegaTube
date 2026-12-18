@@ -5,15 +5,15 @@ import { useClerk } from '@clerk/nextjs';
 
 export function LogoutButton() {
   const router = useRouter();
-  const { signOut: clerkSignOut, user: clerkUser } = useClerk();
+  const { signOut: clerkSignOut } = useClerk();
 
   async function handleLogout() {
-    // Clear the legacy website session, then Clerk (if present).
+    // Clear the legacy website session, then Clerk. Always invoke Clerk's
+    // signOut: useClerk().user can still be null on the first render before
+    // Clerk hydrates, and gating on it left the Clerk session alive.
     // /sign-in is the public authentication entry point.
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    if (clerkUser) {
-      await clerkSignOut({ redirectUrl: '/sign-in' }).catch(() => {});
-    }
+    await clerkSignOut({ redirectUrl: '/sign-in' }).catch(() => {});
     router.push('/sign-in');
     router.refresh();
   }

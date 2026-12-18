@@ -410,6 +410,8 @@ export type VideoWhereInput = {
   savedBy?: Prisma.SavedVideoListRelationFilter
   watchHistory?: Prisma.WatchHistoryListRelationFilter
   previewJobs?: Prisma.PreviewGenerationJobListRelationFilter
+  downloadBatchItems?: Prisma.DownloadBatchItemListRelationFilter
+  undownloadedBy?: Prisma.UndownloadedVideoListRelationFilter
 }
 
 export type VideoOrderByWithRelationInput = {
@@ -445,6 +447,8 @@ export type VideoOrderByWithRelationInput = {
   savedBy?: Prisma.SavedVideoOrderByRelationAggregateInput
   watchHistory?: Prisma.WatchHistoryOrderByRelationAggregateInput
   previewJobs?: Prisma.PreviewGenerationJobOrderByRelationAggregateInput
+  downloadBatchItems?: Prisma.DownloadBatchItemOrderByRelationAggregateInput
+  undownloadedBy?: Prisma.UndownloadedVideoOrderByRelationAggregateInput
 }
 
 export type VideoWhereUniqueInput = Prisma.AtLeast<{
@@ -484,6 +488,8 @@ export type VideoWhereUniqueInput = Prisma.AtLeast<{
   savedBy?: Prisma.SavedVideoListRelationFilter
   watchHistory?: Prisma.WatchHistoryListRelationFilter
   previewJobs?: Prisma.PreviewGenerationJobListRelationFilter
+  downloadBatchItems?: Prisma.DownloadBatchItemListRelationFilter
+  undownloadedBy?: Prisma.UndownloadedVideoListRelationFilter
 }, "id" | "slug" | "megaAccountId_megaNodeId">
 
 export type VideoOrderByWithAggregationInput = {
@@ -582,6 +588,8 @@ export type VideoCreateInput = {
   savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateInput = {
@@ -615,6 +623,8 @@ export type VideoUncheckedCreateInput = {
   savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUpdateInput = {
@@ -647,6 +657,8 @@ export type VideoUpdateInput = {
   savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateInput = {
@@ -680,6 +692,8 @@ export type VideoUncheckedUpdateInput = {
   savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateManyInput = {
@@ -1059,6 +1073,34 @@ export type VideoUpdateOneRequiredWithoutWatchHistoryNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VideoUpdateToOneWithWhereWithoutWatchHistoryInput, Prisma.VideoUpdateWithoutWatchHistoryInput>, Prisma.VideoUncheckedUpdateWithoutWatchHistoryInput>
 }
 
+export type VideoCreateNestedOneWithoutDownloadBatchItemsInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutDownloadBatchItemsInput, Prisma.VideoUncheckedCreateWithoutDownloadBatchItemsInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutDownloadBatchItemsInput
+  connect?: Prisma.VideoWhereUniqueInput
+}
+
+export type VideoUpdateOneRequiredWithoutDownloadBatchItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutDownloadBatchItemsInput, Prisma.VideoUncheckedCreateWithoutDownloadBatchItemsInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutDownloadBatchItemsInput
+  upsert?: Prisma.VideoUpsertWithoutDownloadBatchItemsInput
+  connect?: Prisma.VideoWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VideoUpdateToOneWithWhereWithoutDownloadBatchItemsInput, Prisma.VideoUpdateWithoutDownloadBatchItemsInput>, Prisma.VideoUncheckedUpdateWithoutDownloadBatchItemsInput>
+}
+
+export type VideoCreateNestedOneWithoutUndownloadedByInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutUndownloadedByInput, Prisma.VideoUncheckedCreateWithoutUndownloadedByInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutUndownloadedByInput
+  connect?: Prisma.VideoWhereUniqueInput
+}
+
+export type VideoUpdateOneRequiredWithoutUndownloadedByNestedInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutUndownloadedByInput, Prisma.VideoUncheckedCreateWithoutUndownloadedByInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutUndownloadedByInput
+  upsert?: Prisma.VideoUpsertWithoutUndownloadedByInput
+  connect?: Prisma.VideoWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VideoUpdateToOneWithWhereWithoutUndownloadedByInput, Prisma.VideoUpdateWithoutUndownloadedByInput>, Prisma.VideoUncheckedUpdateWithoutUndownloadedByInput>
+}
+
 export type VideoCreateWithoutCreatorInput = {
   megaUrl?: string | null
   megaFileId?: string | null
@@ -1088,6 +1130,8 @@ export type VideoCreateWithoutCreatorInput = {
   savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutCreatorInput = {
@@ -1120,6 +1164,8 @@ export type VideoUncheckedCreateWithoutCreatorInput = {
   savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutCreatorInput = {
@@ -1209,6 +1255,8 @@ export type VideoCreateWithoutPreviewJobsInput = {
   watchlistedBy?: Prisma.WatchlistItemCreateNestedManyWithoutVideoInput
   savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutPreviewJobsInput = {
@@ -1241,6 +1289,8 @@ export type VideoUncheckedCreateWithoutPreviewJobsInput = {
   watchlistedBy?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutVideoInput
   savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutPreviewJobsInput = {
@@ -1288,6 +1338,8 @@ export type VideoUpdateWithoutPreviewJobsInput = {
   watchlistedBy?: Prisma.WatchlistItemUpdateManyWithoutVideoNestedInput
   savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutPreviewJobsInput = {
@@ -1320,6 +1372,8 @@ export type VideoUncheckedUpdateWithoutPreviewJobsInput = {
   watchlistedBy?: Prisma.WatchlistItemUncheckedUpdateManyWithoutVideoNestedInput
   savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutMegaAccountInput = {
@@ -1351,6 +1405,8 @@ export type VideoCreateWithoutMegaAccountInput = {
   savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutMegaAccountInput = {
@@ -1383,6 +1439,8 @@ export type VideoUncheckedCreateWithoutMegaAccountInput = {
   savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutMegaAccountInput = {
@@ -1440,6 +1498,8 @@ export type VideoCreateWithoutWatchlistedByInput = {
   savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutWatchlistedByInput = {
@@ -1472,6 +1532,8 @@ export type VideoUncheckedCreateWithoutWatchlistedByInput = {
   savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutWatchlistedByInput = {
@@ -1519,6 +1581,8 @@ export type VideoUpdateWithoutWatchlistedByInput = {
   savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutWatchlistedByInput = {
@@ -1551,6 +1615,8 @@ export type VideoUncheckedUpdateWithoutWatchlistedByInput = {
   savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutSavedByInput = {
@@ -1582,6 +1648,8 @@ export type VideoCreateWithoutSavedByInput = {
   watchlistedBy?: Prisma.WatchlistItemCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutSavedByInput = {
@@ -1614,6 +1682,8 @@ export type VideoUncheckedCreateWithoutSavedByInput = {
   watchlistedBy?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutVideoInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutSavedByInput = {
@@ -1661,6 +1731,8 @@ export type VideoUpdateWithoutSavedByInput = {
   watchlistedBy?: Prisma.WatchlistItemUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutSavedByInput = {
@@ -1693,6 +1765,8 @@ export type VideoUncheckedUpdateWithoutSavedByInput = {
   watchlistedBy?: Prisma.WatchlistItemUncheckedUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutWatchHistoryInput = {
@@ -1724,6 +1798,8 @@ export type VideoCreateWithoutWatchHistoryInput = {
   watchlistedBy?: Prisma.WatchlistItemCreateNestedManyWithoutVideoInput
   savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutWatchHistoryInput = {
@@ -1756,6 +1832,8 @@ export type VideoUncheckedCreateWithoutWatchHistoryInput = {
   watchlistedBy?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutVideoInput
   savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutWatchHistoryInput = {
@@ -1803,6 +1881,8 @@ export type VideoUpdateWithoutWatchHistoryInput = {
   watchlistedBy?: Prisma.WatchlistItemUpdateManyWithoutVideoNestedInput
   savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutWatchHistoryInput = {
@@ -1835,6 +1915,308 @@ export type VideoUncheckedUpdateWithoutWatchHistoryInput = {
   watchlistedBy?: Prisma.WatchlistItemUncheckedUpdateManyWithoutVideoNestedInput
   savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoCreateWithoutDownloadBatchItemsInput = {
+  megaUrl?: string | null
+  megaFileId?: string | null
+  megaFileKey?: string | null
+  megaFilename: string
+  megaNodeId?: string | null
+  parentNodeId?: string | null
+  fileKeyEncrypted?: string | null
+  title: string
+  slug: string
+  creatorAssignment?: string | null
+  fileSize?: bigint | number | null
+  mimeType?: string | null
+  duration?: number | null
+  mp4Faststart?: boolean | null
+  thumbnail?: string | null
+  thumbnailAvailable?: boolean
+  embedUrl?: string | null
+  sortOrder?: number
+  tags?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  megaFa?: string | null
+  megaModifiedAt?: Date | string | null
+  creator?: Prisma.CreatorCreateNestedOneWithoutVideosInput
+  megaAccount?: Prisma.MegaAccountCreateNestedOneWithoutVideosInput
+  watchlistedBy?: Prisma.WatchlistItemCreateNestedManyWithoutVideoInput
+  savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
+  previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+}
+
+export type VideoUncheckedCreateWithoutDownloadBatchItemsInput = {
+  id?: number
+  megaAccountId?: number | null
+  megaUrl?: string | null
+  megaFileId?: string | null
+  megaFileKey?: string | null
+  megaFilename: string
+  megaNodeId?: string | null
+  parentNodeId?: string | null
+  fileKeyEncrypted?: string | null
+  title: string
+  slug: string
+  creatorId?: number | null
+  creatorAssignment?: string | null
+  fileSize?: bigint | number | null
+  mimeType?: string | null
+  duration?: number | null
+  mp4Faststart?: boolean | null
+  thumbnail?: string | null
+  thumbnailAvailable?: boolean
+  embedUrl?: string | null
+  sortOrder?: number
+  tags?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  megaFa?: string | null
+  megaModifiedAt?: Date | string | null
+  watchlistedBy?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutVideoInput
+  savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
+  previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+}
+
+export type VideoCreateOrConnectWithoutDownloadBatchItemsInput = {
+  where: Prisma.VideoWhereUniqueInput
+  create: Prisma.XOR<Prisma.VideoCreateWithoutDownloadBatchItemsInput, Prisma.VideoUncheckedCreateWithoutDownloadBatchItemsInput>
+}
+
+export type VideoUpsertWithoutDownloadBatchItemsInput = {
+  update: Prisma.XOR<Prisma.VideoUpdateWithoutDownloadBatchItemsInput, Prisma.VideoUncheckedUpdateWithoutDownloadBatchItemsInput>
+  create: Prisma.XOR<Prisma.VideoCreateWithoutDownloadBatchItemsInput, Prisma.VideoUncheckedCreateWithoutDownloadBatchItemsInput>
+  where?: Prisma.VideoWhereInput
+}
+
+export type VideoUpdateToOneWithWhereWithoutDownloadBatchItemsInput = {
+  where?: Prisma.VideoWhereInput
+  data: Prisma.XOR<Prisma.VideoUpdateWithoutDownloadBatchItemsInput, Prisma.VideoUncheckedUpdateWithoutDownloadBatchItemsInput>
+}
+
+export type VideoUpdateWithoutDownloadBatchItemsInput = {
+  megaUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileKeyEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  creatorAssignment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mp4Faststart?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  thumbnail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbnailAvailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  embedUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  tags?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  megaFa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  creator?: Prisma.CreatorUpdateOneWithoutVideosNestedInput
+  megaAccount?: Prisma.MegaAccountUpdateOneWithoutVideosNestedInput
+  watchlistedBy?: Prisma.WatchlistItemUpdateManyWithoutVideoNestedInput
+  savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
+  previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoUncheckedUpdateWithoutDownloadBatchItemsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  megaAccountId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  megaUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileKeyEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  creatorId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creatorAssignment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mp4Faststart?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  thumbnail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbnailAvailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  embedUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  tags?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  megaFa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  watchlistedBy?: Prisma.WatchlistItemUncheckedUpdateManyWithoutVideoNestedInput
+  savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
+  previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoCreateWithoutUndownloadedByInput = {
+  megaUrl?: string | null
+  megaFileId?: string | null
+  megaFileKey?: string | null
+  megaFilename: string
+  megaNodeId?: string | null
+  parentNodeId?: string | null
+  fileKeyEncrypted?: string | null
+  title: string
+  slug: string
+  creatorAssignment?: string | null
+  fileSize?: bigint | number | null
+  mimeType?: string | null
+  duration?: number | null
+  mp4Faststart?: boolean | null
+  thumbnail?: string | null
+  thumbnailAvailable?: boolean
+  embedUrl?: string | null
+  sortOrder?: number
+  tags?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  megaFa?: string | null
+  megaModifiedAt?: Date | string | null
+  creator?: Prisma.CreatorCreateNestedOneWithoutVideosInput
+  megaAccount?: Prisma.MegaAccountCreateNestedOneWithoutVideosInput
+  watchlistedBy?: Prisma.WatchlistItemCreateNestedManyWithoutVideoInput
+  savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
+  previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+}
+
+export type VideoUncheckedCreateWithoutUndownloadedByInput = {
+  id?: number
+  megaAccountId?: number | null
+  megaUrl?: string | null
+  megaFileId?: string | null
+  megaFileKey?: string | null
+  megaFilename: string
+  megaNodeId?: string | null
+  parentNodeId?: string | null
+  fileKeyEncrypted?: string | null
+  title: string
+  slug: string
+  creatorId?: number | null
+  creatorAssignment?: string | null
+  fileSize?: bigint | number | null
+  mimeType?: string | null
+  duration?: number | null
+  mp4Faststart?: boolean | null
+  thumbnail?: string | null
+  thumbnailAvailable?: boolean
+  embedUrl?: string | null
+  sortOrder?: number
+  tags?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  megaFa?: string | null
+  megaModifiedAt?: Date | string | null
+  watchlistedBy?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutVideoInput
+  savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
+  previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+}
+
+export type VideoCreateOrConnectWithoutUndownloadedByInput = {
+  where: Prisma.VideoWhereUniqueInput
+  create: Prisma.XOR<Prisma.VideoCreateWithoutUndownloadedByInput, Prisma.VideoUncheckedCreateWithoutUndownloadedByInput>
+}
+
+export type VideoUpsertWithoutUndownloadedByInput = {
+  update: Prisma.XOR<Prisma.VideoUpdateWithoutUndownloadedByInput, Prisma.VideoUncheckedUpdateWithoutUndownloadedByInput>
+  create: Prisma.XOR<Prisma.VideoCreateWithoutUndownloadedByInput, Prisma.VideoUncheckedCreateWithoutUndownloadedByInput>
+  where?: Prisma.VideoWhereInput
+}
+
+export type VideoUpdateToOneWithWhereWithoutUndownloadedByInput = {
+  where?: Prisma.VideoWhereInput
+  data: Prisma.XOR<Prisma.VideoUpdateWithoutUndownloadedByInput, Prisma.VideoUncheckedUpdateWithoutUndownloadedByInput>
+}
+
+export type VideoUpdateWithoutUndownloadedByInput = {
+  megaUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileKeyEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  creatorAssignment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mp4Faststart?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  thumbnail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbnailAvailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  embedUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  tags?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  megaFa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  creator?: Prisma.CreatorUpdateOneWithoutVideosNestedInput
+  megaAccount?: Prisma.MegaAccountUpdateOneWithoutVideosNestedInput
+  watchlistedBy?: Prisma.WatchlistItemUpdateManyWithoutVideoNestedInput
+  savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
+  previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoUncheckedUpdateWithoutUndownloadedByInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  megaAccountId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  megaUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileKeyEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  creatorId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creatorAssignment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mp4Faststart?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  thumbnail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbnailAvailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  embedUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  tags?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  megaFa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  watchlistedBy?: Prisma.WatchlistItemUncheckedUpdateManyWithoutVideoNestedInput
+  savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
+  previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateManyCreatorInput = {
@@ -1894,6 +2276,8 @@ export type VideoUpdateWithoutCreatorInput = {
   savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutCreatorInput = {
@@ -1926,6 +2310,8 @@ export type VideoUncheckedUpdateWithoutCreatorInput = {
   savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutCreatorInput = {
@@ -2013,6 +2399,8 @@ export type VideoUpdateWithoutMegaAccountInput = {
   savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutMegaAccountInput = {
@@ -2045,6 +2433,8 @@ export type VideoUncheckedUpdateWithoutMegaAccountInput = {
   savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutMegaAccountInput = {
@@ -2085,6 +2475,8 @@ export type VideoCountOutputType = {
   savedBy: number
   watchHistory: number
   previewJobs: number
+  downloadBatchItems: number
+  undownloadedBy: number
 }
 
 export type VideoCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2092,6 +2484,8 @@ export type VideoCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   savedBy?: boolean | VideoCountOutputTypeCountSavedByArgs
   watchHistory?: boolean | VideoCountOutputTypeCountWatchHistoryArgs
   previewJobs?: boolean | VideoCountOutputTypeCountPreviewJobsArgs
+  downloadBatchItems?: boolean | VideoCountOutputTypeCountDownloadBatchItemsArgs
+  undownloadedBy?: boolean | VideoCountOutputTypeCountUndownloadedByArgs
 }
 
 /**
@@ -2132,6 +2526,20 @@ export type VideoCountOutputTypeCountPreviewJobsArgs<ExtArgs extends runtime.Typ
   where?: Prisma.PreviewGenerationJobWhereInput
 }
 
+/**
+ * VideoCountOutputType without action
+ */
+export type VideoCountOutputTypeCountDownloadBatchItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DownloadBatchItemWhereInput
+}
+
+/**
+ * VideoCountOutputType without action
+ */
+export type VideoCountOutputTypeCountUndownloadedByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UndownloadedVideoWhereInput
+}
+
 
 export type VideoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2166,6 +2574,8 @@ export type VideoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   savedBy?: boolean | Prisma.Video$savedByArgs<ExtArgs>
   watchHistory?: boolean | Prisma.Video$watchHistoryArgs<ExtArgs>
   previewJobs?: boolean | Prisma.Video$previewJobsArgs<ExtArgs>
+  downloadBatchItems?: boolean | Prisma.Video$downloadBatchItemsArgs<ExtArgs>
+  undownloadedBy?: boolean | Prisma.Video$undownloadedByArgs<ExtArgs>
   _count?: boolean | Prisma.VideoCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["video"]>
 
@@ -2268,6 +2678,8 @@ export type VideoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   savedBy?: boolean | Prisma.Video$savedByArgs<ExtArgs>
   watchHistory?: boolean | Prisma.Video$watchHistoryArgs<ExtArgs>
   previewJobs?: boolean | Prisma.Video$previewJobsArgs<ExtArgs>
+  downloadBatchItems?: boolean | Prisma.Video$downloadBatchItemsArgs<ExtArgs>
+  undownloadedBy?: boolean | Prisma.Video$undownloadedByArgs<ExtArgs>
   _count?: boolean | Prisma.VideoCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VideoIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2288,6 +2700,8 @@ export type $VideoPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     savedBy: Prisma.$SavedVideoPayload<ExtArgs>[]
     watchHistory: Prisma.$WatchHistoryPayload<ExtArgs>[]
     previewJobs: Prisma.$PreviewGenerationJobPayload<ExtArgs>[]
+    downloadBatchItems: Prisma.$DownloadBatchItemPayload<ExtArgs>[]
+    undownloadedBy: Prisma.$UndownloadedVideoPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -2728,6 +3142,8 @@ export interface Prisma__VideoClient<T, Null = never, ExtArgs extends runtime.Ty
   savedBy<T extends Prisma.Video$savedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$savedByArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavedVideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   watchHistory<T extends Prisma.Video$watchHistoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$watchHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WatchHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   previewJobs<T extends Prisma.Video$previewJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$previewJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PreviewGenerationJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  downloadBatchItems<T extends Prisma.Video$downloadBatchItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$downloadBatchItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DownloadBatchItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  undownloadedBy<T extends Prisma.Video$undownloadedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$undownloadedByArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UndownloadedVideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3324,6 +3740,54 @@ export type Video$previewJobsArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.PreviewGenerationJobScalarFieldEnum | Prisma.PreviewGenerationJobScalarFieldEnum[]
+}
+
+/**
+ * Video.downloadBatchItems
+ */
+export type Video$downloadBatchItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DownloadBatchItem
+   */
+  select?: Prisma.DownloadBatchItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DownloadBatchItem
+   */
+  omit?: Prisma.DownloadBatchItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DownloadBatchItemInclude<ExtArgs> | null
+  where?: Prisma.DownloadBatchItemWhereInput
+  orderBy?: Prisma.DownloadBatchItemOrderByWithRelationInput | Prisma.DownloadBatchItemOrderByWithRelationInput[]
+  cursor?: Prisma.DownloadBatchItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DownloadBatchItemScalarFieldEnum | Prisma.DownloadBatchItemScalarFieldEnum[]
+}
+
+/**
+ * Video.undownloadedBy
+ */
+export type Video$undownloadedByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UndownloadedVideo
+   */
+  select?: Prisma.UndownloadedVideoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UndownloadedVideo
+   */
+  omit?: Prisma.UndownloadedVideoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UndownloadedVideoInclude<ExtArgs> | null
+  where?: Prisma.UndownloadedVideoWhereInput
+  orderBy?: Prisma.UndownloadedVideoOrderByWithRelationInput | Prisma.UndownloadedVideoOrderByWithRelationInput[]
+  cursor?: Prisma.UndownloadedVideoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UndownloadedVideoScalarFieldEnum | Prisma.UndownloadedVideoScalarFieldEnum[]
 }
 
 /**
