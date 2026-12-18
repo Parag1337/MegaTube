@@ -7,7 +7,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestDatabase } from './helpers/test-db';
+import { createTestDatabase, markVideosPlaybackReady } from './helpers/test-db';
 
 const db = createTestDatabase('mega-accounts-unit');
 process.env.DATABASE_URL = db.url;
@@ -156,7 +156,7 @@ test('user A cannot access user B private videos', async () => {
   const b = await makeUser('vid-b');
   const accA = await link(a.id, 'A', 'mega-vid-a@example.com', 'UvidA');
 
-  await prisma.video.create({
+  const vidA = await prisma.video.create({
     data: {
       megaAccountId: accA.id,
       megaNodeId: 'nodeA1',
@@ -167,6 +167,7 @@ test('user A cannot access user B private videos', async () => {
       creatorAssignment: 'none',
     },
   });
+  await markVideosPlaybackReady(prisma, [vidA]);
 
   const libA = await listLibraryVideosForUser(a.id);
   assert.equal(libA.total, 1, 'owner sees the private video');
@@ -180,7 +181,7 @@ test('user A cannot access user B private videos', async () => {
 test('videos of a disconnected account are hidden from the owner', async () => {
   const u = await makeUser('hide');
   const acc = await link(u.id, 'L', 'mega-hide@example.com', 'Uhide');
-  await prisma.video.create({
+  const vidH = await prisma.video.create({
     data: {
       megaAccountId: acc.id,
       megaNodeId: 'nodeH1',
@@ -191,6 +192,7 @@ test('videos of a disconnected account are hidden from the owner', async () => {
       creatorAssignment: 'none',
     },
   });
+  await markVideosPlaybackReady(prisma, [vidH]);
   assert.equal((await listLibraryVideosForUser(u.id)).total, 1);
 
   await accounts.disconnectMegaAccount(acc.id, u.id);
@@ -259,7 +261,7 @@ test('disconnectMegaAccount works on REAUTH_REQUIRED account', async () => {
 test('videos of a REAUTH_REQUIRED account remain visible to the owner', async () => {
   const u = await makeUser('reauth-vid');
   const acc = await link(u.id, 'L', 'mega-reauth-vid@example.com', 'UreauthVid');
-  await prisma.video.create({
+  const vidR = await prisma.video.create({
     data: {
       megaAccountId: acc.id,
       megaNodeId: 'nodeR1',
@@ -270,6 +272,7 @@ test('videos of a REAUTH_REQUIRED account remain visible to the owner', async ()
       creatorAssignment: 'none',
     },
   });
+  await markVideosPlaybackReady(prisma, [vidR]);
   assert.equal((await listLibraryVideosForUser(u.id)).total, 1);
 
   await accounts.markAccountReauthRequired(acc.id, 'test');

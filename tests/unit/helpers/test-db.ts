@@ -24,6 +24,52 @@ import { randomBytes } from 'node:crypto';
 
 const MIGRATIONS_DIR = path.resolve(process.cwd(), 'prisma/migrations');
 
+/**
+ * VINOVO playback architecture: private (MEGA-origin) videos only appear
+ * on discovery surfaces (home/search/recommendations/random) with a
+ * COMPLETED VinovoMapping. Fixtures that seed private videos for those
+ * surfaces must therefore mark them playback-ready, exactly as the
+ * migration worker would after a verified VINOVO upload. Public videos
+ * (megaAccountId null) need no mapping.
+ */
+export async function markVideosPlaybackReady(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  prismaClient: any,
+  videos: Array<{ id: number; megaAccountId: number | null; megaFilename: string; title?: string | null }>,
+): Promise<void> {
+  for (const video of videos) {
+    if (video.megaAccountId === null) continue;
+    const account = await prismaClient.megaAccount.findUnique({
+      where: { id: video.megaAccountId },
+      select: { userId: true },
+    });
+    if (!account) continue;
+    const filecode = `test-${video.id}`;
+    await prismaClient.vinovoMapping.upsert({
+      where: { videoId: video.id },
+      update: {
+        status: 'COMPLETED',
+        vinovoFilecode: filecode,
+        embedUrl: `https://vinovo.to/e/${filecode}`,
+        downloadUrl: `https://vinovo.to/d/${filecode}`,
+      },
+      create: {
+        videoId: video.id,
+        userId: account.userId,
+        megaAccountId: video.megaAccountId,
+        megaNodeId: `test-node-${video.id}`,
+        megaFilename: video.megaFilename,
+        sourceFingerprint: `test-node-${video.id}:1000:1970-01-01T00:00:00.000Z`,
+        title: video.title ?? null,
+        status: 'COMPLETED',
+        vinovoFilecode: filecode,
+        embedUrl: `https://vinovo.to/e/${filecode}`,
+        downloadUrl: `https://vinovo.to/d/${filecode}`,
+      },
+    });
+  }
+}
+
 export function createTestDatabase(name: string): { url: string; close: () => void } {
   const baseUrl =
     process.env.TEST_DATABASE_URL ??

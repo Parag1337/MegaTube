@@ -17,7 +17,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestDatabase } from './helpers/test-db';
+import { createTestDatabase, markVideosPlaybackReady } from './helpers/test-db';
 
 const db = createTestDatabase('search-boolean-unit');
 process.env.DATABASE_URL = db.url;
@@ -45,7 +45,7 @@ async function makeVideo(
   title: string,
   createdAt: string,
 ) {
-  return prisma.video.create({
+  const video = await prisma.video.create({
     data: {
       megaAccountId: accountId,
       megaFilename: `${title}.mp4`,
@@ -57,6 +57,8 @@ async function makeVideo(
       createdAt: new Date(createdAt),
     },
   });
+  await markVideosPlaybackReady(prisma, [video]);
+  return video;
 }
 
 before(async () => {

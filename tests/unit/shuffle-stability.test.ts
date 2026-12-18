@@ -24,7 +24,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { createTestDatabase } from './helpers/test-db';
+import { createTestDatabase, markVideosPlaybackReady } from './helpers/test-db';
 
 const db = createTestDatabase('shuffle-stability-unit');
 process.env.DATABASE_URL = db.url;
@@ -50,7 +50,7 @@ async function makeUser(email: string) {
 }
 
 async function makeVideo(accountId: number | null, slug: string, title: string) {
-  return prisma.video.create({
+  const video = await prisma.video.create({
     data: {
       megaAccountId: accountId,
       megaFilename: `${title}.mp4`,
@@ -61,6 +61,8 @@ async function makeVideo(accountId: number | null, slug: string, title: string) 
       mimeType: 'video/mp4',
     },
   });
+  await markVideosPlaybackReady(prisma, [video]);
+  return video;
 }
 
 let userId!: string;

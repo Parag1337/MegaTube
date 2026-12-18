@@ -5,7 +5,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestDatabase } from './helpers/test-db';
+import { createTestDatabase, markVideosPlaybackReady } from './helpers/test-db';
 
 const db = createTestDatabase('p2-home-feed-unit');
 process.env.DATABASE_URL = db.url;
@@ -177,7 +177,7 @@ async function seedLibrary(
       data: { userId, name: fam.creator, slug: `${slugBase}-${email}` },
     });
     const mk = async (title: string, slugSuffix: string) => {
-      await prisma.video.create({
+      const video = await prisma.video.create({
         data: {
           megaAccountId: acc.id,
           megaFilename: `${title}.mp4`,
@@ -190,6 +190,7 @@ async function seedLibrary(
           createdAt: stamp(),
         },
       });
+      await markVideosPlaybackReady(prisma, [video]);
     };
     for (const [i, h] of fam.heads.entries()) await mk(h, `head-${i}`);
     for (const [i, v] of fam.nests.entries()) await mk(v, `nest-${i}-${v.length}`);

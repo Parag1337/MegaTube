@@ -15,7 +15,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestDatabase } from './helpers/test-db';
+import { createTestDatabase, markVideosPlaybackReady } from './helpers/test-db';
 
 const db = createTestDatabase('phase5-search-net');
 process.env.DATABASE_URL = db.url;
@@ -88,7 +88,7 @@ async function makeVideo(
     });
     creatorId = creator.id;
   }
-  return prisma.video.create({
+  const video = await prisma.video.create({
     data: {
       megaAccountId: accountId,
       megaNodeId: overrides.megaNodeId ?? `node-${slugSeq}`,
@@ -99,6 +99,8 @@ async function makeVideo(
       creatorAssignment: 'none',
     },
   });
+  await markVideosPlaybackReady(prisma, [video]);
+  return video;
 }
 
 // ---------------------------------------------------------------------------

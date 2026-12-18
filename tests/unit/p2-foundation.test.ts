@@ -19,7 +19,7 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestDatabase } from './helpers/test-db';
+import { createTestDatabase, markVideosPlaybackReady } from './helpers/test-db';
 
 const db = createTestDatabase('p2-foundation-unit');
 process.env.DATABASE_URL = db.url;
@@ -57,7 +57,7 @@ async function makeVideo(
   title: string,
   opts?: { filename?: string; creatorId?: number | null; assignment?: string; createdAt?: Date },
 ) {
-  return prisma.video.create({
+  const video = await prisma.video.create({
     data: {
       megaAccountId: accountId,
       megaFilename: opts?.filename ?? `${title}.mp4`,
@@ -69,6 +69,8 @@ async function makeVideo(
       mimeType: 'video/mp4',
     },
   });
+  await markVideosPlaybackReady(prisma, [video]);
+  return video;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
