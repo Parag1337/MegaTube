@@ -85,6 +85,29 @@ export type PreviewGenerationJob = Prisma.PreviewGenerationJobModel
  */
 export type MegaAccount = Prisma.MegaAccountModel
 /**
+ * Model VinovoMapping
+ * VINOVO migration mapping for one MEGA video. One row per Video (and per
+ * (MegaAccount, megaNodeId)) enforces at most one active VINOVO copy per
+ * MEGA file. MEGA remains the source of truth / permanent backup: nothing
+ * here modifies or deletes the MEGA file, and normal sync never deletes a
+ * VINOVO file. Source identity is captured by sourceFingerprint so a changed
+ * MEGA file is re-mirrored instead of serving stale bytes.
+ * 
+ * Status lifecycle:
+ * NOT_UPLOADED -> QUEUED -> UPLOADING -> PROCESSING -> COMPLETED
+ * UPLOADING / PROCESSING transient failure -> NEEDS_RETRY -> QUEUED
+ * repeated failures -> FAILED (manual Retry failed resets the budget)
+ * COMPLETED copy fails verification -> MISSING -> QUEUED (re-upload)
+ */
+export type VinovoMapping = Prisma.VinovoMappingModel
+/**
+ * Model VinovoSyncState
+ * Per-user VINOVO migration control and reported account snapshot. Report
+ * values are exactly what VINOVO returned and are labelled as such in the
+ * UI; counts derived from VinovoMapping are MegaTube-calculated.
+ */
+export type VinovoSyncState = Prisma.VinovoSyncStateModel
+/**
  * Model Session
  * 
  */

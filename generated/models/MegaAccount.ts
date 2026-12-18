@@ -335,6 +335,7 @@ export type MegaAccountWhereInput = {
   lastSyncMeta?: Prisma.StringNullableFilter<"MegaAccount"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   videos?: Prisma.VideoListRelationFilter
+  vinovoMappings?: Prisma.VinovoMappingListRelationFilter
 }
 
 export type MegaAccountOrderByWithRelationInput = {
@@ -357,6 +358,7 @@ export type MegaAccountOrderByWithRelationInput = {
   lastSyncMeta?: Prisma.SortOrderInput | Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   videos?: Prisma.VideoOrderByRelationAggregateInput
+  vinovoMappings?: Prisma.VinovoMappingOrderByRelationAggregateInput
 }
 
 export type MegaAccountWhereUniqueInput = Prisma.AtLeast<{
@@ -383,6 +385,7 @@ export type MegaAccountWhereUniqueInput = Prisma.AtLeast<{
   lastSyncMeta?: Prisma.StringNullableFilter<"MegaAccount"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   videos?: Prisma.VideoListRelationFilter
+  vinovoMappings?: Prisma.VinovoMappingListRelationFilter
 }, "id" | "userId_megaEmail">
 
 export type MegaAccountOrderByWithAggregationInput = {
@@ -451,6 +454,7 @@ export type MegaAccountCreateInput = {
   lastSyncMeta?: string | null
   user: Prisma.UserCreateNestedOneWithoutMegaAccountsInput
   videos?: Prisma.VideoCreateNestedManyWithoutMegaAccountInput
+  vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutMegaAccountInput
 }
 
 export type MegaAccountUncheckedCreateInput = {
@@ -472,6 +476,7 @@ export type MegaAccountUncheckedCreateInput = {
   updatedAt?: Date | string
   lastSyncMeta?: string | null
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutMegaAccountInput
+  vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutMegaAccountInput
 }
 
 export type MegaAccountUpdateInput = {
@@ -492,6 +497,7 @@ export type MegaAccountUpdateInput = {
   lastSyncMeta?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutMegaAccountsNestedInput
   videos?: Prisma.VideoUpdateManyWithoutMegaAccountNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutMegaAccountNestedInput
 }
 
 export type MegaAccountUncheckedUpdateInput = {
@@ -513,6 +519,7 @@ export type MegaAccountUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncMeta?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   videos?: Prisma.VideoUncheckedUpdateManyWithoutMegaAccountNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutMegaAccountNestedInput
 }
 
 export type MegaAccountCreateManyInput = {
@@ -665,6 +672,11 @@ export type MegaAccountSumOrderByAggregateInput = {
   videoCount?: Prisma.SortOrder
 }
 
+export type MegaAccountScalarRelationFilter = {
+  is?: Prisma.MegaAccountWhereInput
+  isNot?: Prisma.MegaAccountWhereInput
+}
+
 export type MegaAccountCreateNestedOneWithoutVideosInput = {
   create?: Prisma.XOR<Prisma.MegaAccountCreateWithoutVideosInput, Prisma.MegaAccountUncheckedCreateWithoutVideosInput>
   connectOrCreate?: Prisma.MegaAccountCreateOrConnectWithoutVideosInput
@@ -723,6 +735,20 @@ export type MegaAccountUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.MegaAccountScalarWhereInput | Prisma.MegaAccountScalarWhereInput[]
 }
 
+export type MegaAccountCreateNestedOneWithoutVinovoMappingsInput = {
+  create?: Prisma.XOR<Prisma.MegaAccountCreateWithoutVinovoMappingsInput, Prisma.MegaAccountUncheckedCreateWithoutVinovoMappingsInput>
+  connectOrCreate?: Prisma.MegaAccountCreateOrConnectWithoutVinovoMappingsInput
+  connect?: Prisma.MegaAccountWhereUniqueInput
+}
+
+export type MegaAccountUpdateOneRequiredWithoutVinovoMappingsNestedInput = {
+  create?: Prisma.XOR<Prisma.MegaAccountCreateWithoutVinovoMappingsInput, Prisma.MegaAccountUncheckedCreateWithoutVinovoMappingsInput>
+  connectOrCreate?: Prisma.MegaAccountCreateOrConnectWithoutVinovoMappingsInput
+  upsert?: Prisma.MegaAccountUpsertWithoutVinovoMappingsInput
+  connect?: Prisma.MegaAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.MegaAccountUpdateToOneWithWhereWithoutVinovoMappingsInput, Prisma.MegaAccountUpdateWithoutVinovoMappingsInput>, Prisma.MegaAccountUncheckedUpdateWithoutVinovoMappingsInput>
+}
+
 export type MegaAccountCreateWithoutVideosInput = {
   label: string
   megaEmail: string
@@ -740,6 +766,7 @@ export type MegaAccountCreateWithoutVideosInput = {
   updatedAt?: Date | string
   lastSyncMeta?: string | null
   user: Prisma.UserCreateNestedOneWithoutMegaAccountsInput
+  vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutMegaAccountInput
 }
 
 export type MegaAccountUncheckedCreateWithoutVideosInput = {
@@ -760,6 +787,7 @@ export type MegaAccountUncheckedCreateWithoutVideosInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   lastSyncMeta?: string | null
+  vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutMegaAccountInput
 }
 
 export type MegaAccountCreateOrConnectWithoutVideosInput = {
@@ -795,6 +823,7 @@ export type MegaAccountUpdateWithoutVideosInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncMeta?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutMegaAccountsNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutMegaAccountNestedInput
 }
 
 export type MegaAccountUncheckedUpdateWithoutVideosInput = {
@@ -815,6 +844,7 @@ export type MegaAccountUncheckedUpdateWithoutVideosInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncMeta?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutMegaAccountNestedInput
 }
 
 export type MegaAccountCreateWithoutUserInput = {
@@ -834,6 +864,7 @@ export type MegaAccountCreateWithoutUserInput = {
   updatedAt?: Date | string
   lastSyncMeta?: string | null
   videos?: Prisma.VideoCreateNestedManyWithoutMegaAccountInput
+  vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutMegaAccountInput
 }
 
 export type MegaAccountUncheckedCreateWithoutUserInput = {
@@ -854,6 +885,7 @@ export type MegaAccountUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   lastSyncMeta?: string | null
   videos?: Prisma.VideoUncheckedCreateNestedManyWithoutMegaAccountInput
+  vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutMegaAccountInput
 }
 
 export type MegaAccountCreateOrConnectWithoutUserInput = {
@@ -905,6 +937,104 @@ export type MegaAccountScalarWhereInput = {
   lastSyncMeta?: Prisma.StringNullableFilter<"MegaAccount"> | string | null
 }
 
+export type MegaAccountCreateWithoutVinovoMappingsInput = {
+  label: string
+  megaEmail: string
+  megaUserId?: string | null
+  encryptedSession: string
+  status?: string
+  lastAuthenticatedAt?: Date | string | null
+  lastSyncStartedAt?: Date | string | null
+  lastSyncCompletedAt?: Date | string | null
+  lastSyncErrorAt?: Date | string | null
+  lastSyncError?: string | null
+  consecutiveSyncFailures?: number
+  videoCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lastSyncMeta?: string | null
+  user: Prisma.UserCreateNestedOneWithoutMegaAccountsInput
+  videos?: Prisma.VideoCreateNestedManyWithoutMegaAccountInput
+}
+
+export type MegaAccountUncheckedCreateWithoutVinovoMappingsInput = {
+  id?: number
+  userId: string
+  label: string
+  megaEmail: string
+  megaUserId?: string | null
+  encryptedSession: string
+  status?: string
+  lastAuthenticatedAt?: Date | string | null
+  lastSyncStartedAt?: Date | string | null
+  lastSyncCompletedAt?: Date | string | null
+  lastSyncErrorAt?: Date | string | null
+  lastSyncError?: string | null
+  consecutiveSyncFailures?: number
+  videoCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lastSyncMeta?: string | null
+  videos?: Prisma.VideoUncheckedCreateNestedManyWithoutMegaAccountInput
+}
+
+export type MegaAccountCreateOrConnectWithoutVinovoMappingsInput = {
+  where: Prisma.MegaAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.MegaAccountCreateWithoutVinovoMappingsInput, Prisma.MegaAccountUncheckedCreateWithoutVinovoMappingsInput>
+}
+
+export type MegaAccountUpsertWithoutVinovoMappingsInput = {
+  update: Prisma.XOR<Prisma.MegaAccountUpdateWithoutVinovoMappingsInput, Prisma.MegaAccountUncheckedUpdateWithoutVinovoMappingsInput>
+  create: Prisma.XOR<Prisma.MegaAccountCreateWithoutVinovoMappingsInput, Prisma.MegaAccountUncheckedCreateWithoutVinovoMappingsInput>
+  where?: Prisma.MegaAccountWhereInput
+}
+
+export type MegaAccountUpdateToOneWithWhereWithoutVinovoMappingsInput = {
+  where?: Prisma.MegaAccountWhereInput
+  data: Prisma.XOR<Prisma.MegaAccountUpdateWithoutVinovoMappingsInput, Prisma.MegaAccountUncheckedUpdateWithoutVinovoMappingsInput>
+}
+
+export type MegaAccountUpdateWithoutVinovoMappingsInput = {
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  megaEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  megaUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  encryptedSession?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  lastAuthenticatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  consecutiveSyncFailures?: Prisma.IntFieldUpdateOperationsInput | number
+  videoCount?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastSyncMeta?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  user?: Prisma.UserUpdateOneRequiredWithoutMegaAccountsNestedInput
+  videos?: Prisma.VideoUpdateManyWithoutMegaAccountNestedInput
+}
+
+export type MegaAccountUncheckedUpdateWithoutVinovoMappingsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  megaEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  megaUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  encryptedSession?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  lastAuthenticatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  consecutiveSyncFailures?: Prisma.IntFieldUpdateOperationsInput | number
+  videoCount?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lastSyncMeta?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  videos?: Prisma.VideoUncheckedUpdateManyWithoutMegaAccountNestedInput
+}
+
 export type MegaAccountCreateManyUserInput = {
   id?: number
   label: string
@@ -941,6 +1071,7 @@ export type MegaAccountUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncMeta?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   videos?: Prisma.VideoUpdateManyWithoutMegaAccountNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutMegaAccountNestedInput
 }
 
 export type MegaAccountUncheckedUpdateWithoutUserInput = {
@@ -961,6 +1092,7 @@ export type MegaAccountUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncMeta?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   videos?: Prisma.VideoUncheckedUpdateManyWithoutMegaAccountNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutMegaAccountNestedInput
 }
 
 export type MegaAccountUncheckedUpdateManyWithoutUserInput = {
@@ -989,10 +1121,12 @@ export type MegaAccountUncheckedUpdateManyWithoutUserInput = {
 
 export type MegaAccountCountOutputType = {
   videos: number
+  vinovoMappings: number
 }
 
 export type MegaAccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   videos?: boolean | MegaAccountCountOutputTypeCountVideosArgs
+  vinovoMappings?: boolean | MegaAccountCountOutputTypeCountVinovoMappingsArgs
 }
 
 /**
@@ -1010,6 +1144,13 @@ export type MegaAccountCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.
  */
 export type MegaAccountCountOutputTypeCountVideosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.VideoWhereInput
+}
+
+/**
+ * MegaAccountCountOutputType without action
+ */
+export type MegaAccountCountOutputTypeCountVinovoMappingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VinovoMappingWhereInput
 }
 
 
@@ -1033,6 +1174,7 @@ export type MegaAccountSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   lastSyncMeta?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   videos?: boolean | Prisma.MegaAccount$videosArgs<ExtArgs>
+  vinovoMappings?: boolean | Prisma.MegaAccount$vinovoMappingsArgs<ExtArgs>
   _count?: boolean | Prisma.MegaAccountCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["megaAccount"]>
 
@@ -1102,6 +1244,7 @@ export type MegaAccountOmit<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type MegaAccountInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   videos?: boolean | Prisma.MegaAccount$videosArgs<ExtArgs>
+  vinovoMappings?: boolean | Prisma.MegaAccount$vinovoMappingsArgs<ExtArgs>
   _count?: boolean | Prisma.MegaAccountCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type MegaAccountIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1116,6 +1259,7 @@ export type $MegaAccountPayload<ExtArgs extends runtime.Types.Extensions.Interna
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
     videos: Prisma.$VideoPayload<ExtArgs>[]
+    vinovoMappings: Prisma.$VinovoMappingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -1553,6 +1697,7 @@ export interface Prisma__MegaAccountClient<T, Null = never, ExtArgs extends runt
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   videos<T extends Prisma.MegaAccount$videosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MegaAccount$videosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  vinovoMappings<T extends Prisma.MegaAccount$vinovoMappingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MegaAccount$vinovoMappingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VinovoMappingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2030,6 +2175,30 @@ export type MegaAccount$videosArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.VideoScalarFieldEnum | Prisma.VideoScalarFieldEnum[]
+}
+
+/**
+ * MegaAccount.vinovoMappings
+ */
+export type MegaAccount$vinovoMappingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VinovoMapping
+   */
+  select?: Prisma.VinovoMappingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VinovoMapping
+   */
+  omit?: Prisma.VinovoMappingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VinovoMappingInclude<ExtArgs> | null
+  where?: Prisma.VinovoMappingWhereInput
+  orderBy?: Prisma.VinovoMappingOrderByWithRelationInput | Prisma.VinovoMappingOrderByWithRelationInput[]
+  cursor?: Prisma.VinovoMappingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VinovoMappingScalarFieldEnum | Prisma.VinovoMappingScalarFieldEnum[]
 }
 
 /**

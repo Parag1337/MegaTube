@@ -72,6 +72,7 @@ model Video {
   previewJobs        PreviewGenerationJob[]
   downloadBatchItems DownloadBatchItem[]
   undownloadedBy     UndownloadedVideo[]
+  vinovoMapping      VinovoMapping?
 
   @@unique([megaAccountId, megaNodeId])
   @@index([creatorId, createdAt])
@@ -106,6 +107,8 @@ model User {
   /// Phase 5.1: administrator pause for bulk preview generation. Existing
   /// pending jobs stay durable and resume when this is cleared.
   previewPaused       Boolean @default(false)
+  vinovoMappings      VinovoMapping[]
+  vinovoSyncState     VinovoSyncState?
 }
 
 /// Phase 5.1 durable preview-generation backlog.
@@ -210,10 +213,98 @@ model MegaAccount {
   lastSyncMeta            String?
   user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   videos                  Video[]
+  vinovoMappings          VinovoMapping[]
 
   @@unique([userId, megaEmail])
   @@index([userId])
   @@index([status])
+}
+
+/// VINOVO migration mapping for one MEGA video. One row per Video (and per
+/// (MegaAccount, megaNodeId)) enforces at most one active VINOVO copy per
+/// MEGA file. MEGA remains the source of truth / permanent backup: nothing
+/// here modifies or deletes the MEGA file, and normal sync never deletes a
+/// VINOVO file. Source identity is captured by sourceFingerprint so a changed
+/// MEGA file is re-mirrored instead of serving stale bytes.
+///
+/// Status lifecycle:
+///   NOT_UPLOADED -> QUEUED -> UPLOADING -> PROCESSING -> COMPLETED
+///   UPLOADING / PROCESSING transient failure -> NEEDS_RETRY -> QUEUED
+///   repeated failures -> FAILED (manual Retry failed resets the budget)
+///   COMPLETED copy fails verification -> MISSING -> QUEUED (re-upload)
+model VinovoMapping {
+  id                   Int       @id @default(autoincrement())
+  videoId              Int       @unique
+  userId               String
+  megaAccountId        Int
+  megaNodeId           String
+  megaFilename         String
+  sourceSize           BigInt?
+  sourceModifiedAt     DateTime?
+  /// Stable identity of the source bytes tracked at queue/upload time:
+  /// megaNodeId + size + MEGA timestamp.
+  sourceFingerprint    String
+  title                String?
+  /// NOT_UPLOADED | QUEUED | UPLOADING | PROCESSING | COMPLETED | FAILED |
+  /// NEEDS_RETRY | MISSING
+  status               String    @default("NOT_UPLOADED")
+  /// VINOVO file code returned by the upload endpoint (unique per remote file).
+  vinovoFilecode       String?   @unique
+  embedUrl             String?
+  downloadUrl          String?
+  /// Attempt budget and sanitized last failure.
+  uploadAttempts       Int       @default(0)
+  maxAttempts          Int       @default(3)
+  nextRetryAt          DateTime?
+  lastError            String?
+  lastErrorAt          DateTime?
+  lastAttemptAt        DateTime?
+  lastUploadStartedAt  DateTime?
+  lastUploadCompletedAt DateTime?
+  lastVerifiedAt       DateTime?
+  /// Upload progress for the active/last upload (bytes of source sent).
+  progressBytes        BigInt    @default(0)
+  progressTotal        BigInt?
+  /// Atomic worker claim + lease so concurrent workers never upload the same
+  /// mapping twice; expired leases are recovered.
+  lockedBy             String?
+  leaseExpiresAt       DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  video                Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  megaAccount          MegaAccount @relation(fields: [megaAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([megaAccountId, megaNodeId])
+  @@index([status, nextRetryAt])
+  @@index([userId, status])
+  @@index([leaseExpiresAt])
+  @@index([videoId])
+}
+
+/// Per-user VINOVO migration control and reported account snapshot. Report
+/// values are exactly what VINOVO returned and are labelled as such in the
+/// UI; counts derived from VinovoMapping are MegaTube-calculated.
+model VinovoSyncState {
+  userId             String    @id
+  /// Migration starts paused so linking/scanning never triggers an accidental
+  /// bulk upload; Start migration explicitly unpauses.
+  paused             Boolean   @default(true)
+  startedAt          DateTime?
+  lastScanAt         DateTime?
+  lastSyncAt         DateTime?
+  lastError          String?
+  lastErrorAt        DateTime?
+  /// VINOVO-reported account snapshot (never mixed with calculated counts).
+  accountEmail       String?
+  accountBalance     String?
+  accountStorageUsed String?
+  accountCheckedAt   DateTime?
+  accountError       String?
+  accountErrorAt     DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Session {

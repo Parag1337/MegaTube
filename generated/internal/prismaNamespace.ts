@@ -402,6 +402,8 @@ export const ModelName = {
   User: 'User',
   PreviewGenerationJob: 'PreviewGenerationJob',
   MegaAccount: 'MegaAccount',
+  VinovoMapping: 'VinovoMapping',
+  VinovoSyncState: 'VinovoSyncState',
   Session: 'Session',
   WatchlistItem: 'WatchlistItem',
   SavedVideo: 'SavedVideo',
@@ -425,7 +427,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "creator" | "video" | "user" | "previewGenerationJob" | "megaAccount" | "session" | "watchlistItem" | "savedVideo" | "savedFolder" | "watchHistory" | "downloadBatch" | "downloadBatchItem" | "undownloadedVideo"
+    modelProps: "creator" | "video" | "user" | "previewGenerationJob" | "megaAccount" | "vinovoMapping" | "vinovoSyncState" | "session" | "watchlistItem" | "savedVideo" | "savedFolder" | "watchHistory" | "downloadBatch" | "downloadBatchItem" | "undownloadedVideo"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -796,6 +798,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.MegaAccountCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.MegaAccountCountAggregateOutputType> | number
+        }
+      }
+    }
+    VinovoMapping: {
+      payload: Prisma.$VinovoMappingPayload<ExtArgs>
+      fields: Prisma.VinovoMappingFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VinovoMappingFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VinovoMappingFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>
+        }
+        findFirst: {
+          args: Prisma.VinovoMappingFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VinovoMappingFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>
+        }
+        findMany: {
+          args: Prisma.VinovoMappingFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>[]
+        }
+        create: {
+          args: Prisma.VinovoMappingCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>
+        }
+        createMany: {
+          args: Prisma.VinovoMappingCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VinovoMappingCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>[]
+        }
+        delete: {
+          args: Prisma.VinovoMappingDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>
+        }
+        update: {
+          args: Prisma.VinovoMappingUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>
+        }
+        deleteMany: {
+          args: Prisma.VinovoMappingDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VinovoMappingUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VinovoMappingUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>[]
+        }
+        upsert: {
+          args: Prisma.VinovoMappingUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoMappingPayload>
+        }
+        aggregate: {
+          args: Prisma.VinovoMappingAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVinovoMapping>
+        }
+        groupBy: {
+          args: Prisma.VinovoMappingGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VinovoMappingGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VinovoMappingCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VinovoMappingCountAggregateOutputType> | number
+        }
+      }
+    }
+    VinovoSyncState: {
+      payload: Prisma.$VinovoSyncStatePayload<ExtArgs>
+      fields: Prisma.VinovoSyncStateFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VinovoSyncStateFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VinovoSyncStateFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>
+        }
+        findFirst: {
+          args: Prisma.VinovoSyncStateFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VinovoSyncStateFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>
+        }
+        findMany: {
+          args: Prisma.VinovoSyncStateFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>[]
+        }
+        create: {
+          args: Prisma.VinovoSyncStateCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>
+        }
+        createMany: {
+          args: Prisma.VinovoSyncStateCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VinovoSyncStateCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>[]
+        }
+        delete: {
+          args: Prisma.VinovoSyncStateDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>
+        }
+        update: {
+          args: Prisma.VinovoSyncStateUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>
+        }
+        deleteMany: {
+          args: Prisma.VinovoSyncStateDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VinovoSyncStateUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VinovoSyncStateUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>[]
+        }
+        upsert: {
+          args: Prisma.VinovoSyncStateUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VinovoSyncStatePayload>
+        }
+        aggregate: {
+          args: Prisma.VinovoSyncStateAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVinovoSyncState>
+        }
+        groupBy: {
+          args: Prisma.VinovoSyncStateGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VinovoSyncStateGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VinovoSyncStateCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VinovoSyncStateCountAggregateOutputType> | number
         }
       }
     }
@@ -1552,6 +1702,62 @@ export const MegaAccountScalarFieldEnum = {
 export type MegaAccountScalarFieldEnum = (typeof MegaAccountScalarFieldEnum)[keyof typeof MegaAccountScalarFieldEnum]
 
 
+export const VinovoMappingScalarFieldEnum = {
+  id: 'id',
+  videoId: 'videoId',
+  userId: 'userId',
+  megaAccountId: 'megaAccountId',
+  megaNodeId: 'megaNodeId',
+  megaFilename: 'megaFilename',
+  sourceSize: 'sourceSize',
+  sourceModifiedAt: 'sourceModifiedAt',
+  sourceFingerprint: 'sourceFingerprint',
+  title: 'title',
+  status: 'status',
+  vinovoFilecode: 'vinovoFilecode',
+  embedUrl: 'embedUrl',
+  downloadUrl: 'downloadUrl',
+  uploadAttempts: 'uploadAttempts',
+  maxAttempts: 'maxAttempts',
+  nextRetryAt: 'nextRetryAt',
+  lastError: 'lastError',
+  lastErrorAt: 'lastErrorAt',
+  lastAttemptAt: 'lastAttemptAt',
+  lastUploadStartedAt: 'lastUploadStartedAt',
+  lastUploadCompletedAt: 'lastUploadCompletedAt',
+  lastVerifiedAt: 'lastVerifiedAt',
+  progressBytes: 'progressBytes',
+  progressTotal: 'progressTotal',
+  lockedBy: 'lockedBy',
+  leaseExpiresAt: 'leaseExpiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VinovoMappingScalarFieldEnum = (typeof VinovoMappingScalarFieldEnum)[keyof typeof VinovoMappingScalarFieldEnum]
+
+
+export const VinovoSyncStateScalarFieldEnum = {
+  userId: 'userId',
+  paused: 'paused',
+  startedAt: 'startedAt',
+  lastScanAt: 'lastScanAt',
+  lastSyncAt: 'lastSyncAt',
+  lastError: 'lastError',
+  lastErrorAt: 'lastErrorAt',
+  accountEmail: 'accountEmail',
+  accountBalance: 'accountBalance',
+  accountStorageUsed: 'accountStorageUsed',
+  accountCheckedAt: 'accountCheckedAt',
+  accountError: 'accountError',
+  accountErrorAt: 'accountErrorAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VinovoSyncStateScalarFieldEnum = (typeof VinovoSyncStateScalarFieldEnum)[keyof typeof VinovoSyncStateScalarFieldEnum]
+
+
 export const SessionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -1919,6 +2125,8 @@ export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   previewGenerationJob?: Prisma.PreviewGenerationJobOmit
   megaAccount?: Prisma.MegaAccountOmit
+  vinovoMapping?: Prisma.VinovoMappingOmit
+  vinovoSyncState?: Prisma.VinovoSyncStateOmit
   session?: Prisma.SessionOmit
   watchlistItem?: Prisma.WatchlistItemOmit
   savedVideo?: Prisma.SavedVideoOmit

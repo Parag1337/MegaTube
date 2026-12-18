@@ -56,6 +56,8 @@ export const ModelName = {
   User: 'User',
   PreviewGenerationJob: 'PreviewGenerationJob',
   MegaAccount: 'MegaAccount',
+  VinovoMapping: 'VinovoMapping',
+  VinovoSyncState: 'VinovoSyncState',
   Session: 'Session',
   WatchlistItem: 'WatchlistItem',
   SavedVideo: 'SavedVideo',
@@ -202,6 +204,62 @@ export const MegaAccountScalarFieldEnum = {
 } as const
 
 export type MegaAccountScalarFieldEnum = (typeof MegaAccountScalarFieldEnum)[keyof typeof MegaAccountScalarFieldEnum]
+
+
+export const VinovoMappingScalarFieldEnum = {
+  id: 'id',
+  videoId: 'videoId',
+  userId: 'userId',
+  megaAccountId: 'megaAccountId',
+  megaNodeId: 'megaNodeId',
+  megaFilename: 'megaFilename',
+  sourceSize: 'sourceSize',
+  sourceModifiedAt: 'sourceModifiedAt',
+  sourceFingerprint: 'sourceFingerprint',
+  title: 'title',
+  status: 'status',
+  vinovoFilecode: 'vinovoFilecode',
+  embedUrl: 'embedUrl',
+  downloadUrl: 'downloadUrl',
+  uploadAttempts: 'uploadAttempts',
+  maxAttempts: 'maxAttempts',
+  nextRetryAt: 'nextRetryAt',
+  lastError: 'lastError',
+  lastErrorAt: 'lastErrorAt',
+  lastAttemptAt: 'lastAttemptAt',
+  lastUploadStartedAt: 'lastUploadStartedAt',
+  lastUploadCompletedAt: 'lastUploadCompletedAt',
+  lastVerifiedAt: 'lastVerifiedAt',
+  progressBytes: 'progressBytes',
+  progressTotal: 'progressTotal',
+  lockedBy: 'lockedBy',
+  leaseExpiresAt: 'leaseExpiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VinovoMappingScalarFieldEnum = (typeof VinovoMappingScalarFieldEnum)[keyof typeof VinovoMappingScalarFieldEnum]
+
+
+export const VinovoSyncStateScalarFieldEnum = {
+  userId: 'userId',
+  paused: 'paused',
+  startedAt: 'startedAt',
+  lastScanAt: 'lastScanAt',
+  lastSyncAt: 'lastSyncAt',
+  lastError: 'lastError',
+  lastErrorAt: 'lastErrorAt',
+  accountEmail: 'accountEmail',
+  accountBalance: 'accountBalance',
+  accountStorageUsed: 'accountStorageUsed',
+  accountCheckedAt: 'accountCheckedAt',
+  accountError: 'accountError',
+  accountErrorAt: 'accountErrorAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VinovoSyncStateScalarFieldEnum = (typeof VinovoSyncStateScalarFieldEnum)[keyof typeof VinovoSyncStateScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {

@@ -412,6 +412,7 @@ export type VideoWhereInput = {
   previewJobs?: Prisma.PreviewGenerationJobListRelationFilter
   downloadBatchItems?: Prisma.DownloadBatchItemListRelationFilter
   undownloadedBy?: Prisma.UndownloadedVideoListRelationFilter
+  vinovoMapping?: Prisma.XOR<Prisma.VinovoMappingNullableScalarRelationFilter, Prisma.VinovoMappingWhereInput> | null
 }
 
 export type VideoOrderByWithRelationInput = {
@@ -449,6 +450,7 @@ export type VideoOrderByWithRelationInput = {
   previewJobs?: Prisma.PreviewGenerationJobOrderByRelationAggregateInput
   downloadBatchItems?: Prisma.DownloadBatchItemOrderByRelationAggregateInput
   undownloadedBy?: Prisma.UndownloadedVideoOrderByRelationAggregateInput
+  vinovoMapping?: Prisma.VinovoMappingOrderByWithRelationInput
 }
 
 export type VideoWhereUniqueInput = Prisma.AtLeast<{
@@ -490,6 +492,7 @@ export type VideoWhereUniqueInput = Prisma.AtLeast<{
   previewJobs?: Prisma.PreviewGenerationJobListRelationFilter
   downloadBatchItems?: Prisma.DownloadBatchItemListRelationFilter
   undownloadedBy?: Prisma.UndownloadedVideoListRelationFilter
+  vinovoMapping?: Prisma.XOR<Prisma.VinovoMappingNullableScalarRelationFilter, Prisma.VinovoMappingWhereInput> | null
 }, "id" | "slug" | "megaAccountId_megaNodeId">
 
 export type VideoOrderByWithAggregationInput = {
@@ -590,6 +593,7 @@ export type VideoCreateInput = {
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateInput = {
@@ -625,6 +629,7 @@ export type VideoUncheckedCreateInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUpdateInput = {
@@ -659,6 +664,7 @@ export type VideoUpdateInput = {
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateInput = {
@@ -694,6 +700,7 @@ export type VideoUncheckedUpdateInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoCreateManyInput = {
@@ -1031,6 +1038,20 @@ export type VideoUncheckedUpdateManyWithoutMegaAccountNestedInput = {
   deleteMany?: Prisma.VideoScalarWhereInput | Prisma.VideoScalarWhereInput[]
 }
 
+export type VideoCreateNestedOneWithoutVinovoMappingInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutVinovoMappingInput, Prisma.VideoUncheckedCreateWithoutVinovoMappingInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutVinovoMappingInput
+  connect?: Prisma.VideoWhereUniqueInput
+}
+
+export type VideoUpdateOneRequiredWithoutVinovoMappingNestedInput = {
+  create?: Prisma.XOR<Prisma.VideoCreateWithoutVinovoMappingInput, Prisma.VideoUncheckedCreateWithoutVinovoMappingInput>
+  connectOrCreate?: Prisma.VideoCreateOrConnectWithoutVinovoMappingInput
+  upsert?: Prisma.VideoUpsertWithoutVinovoMappingInput
+  connect?: Prisma.VideoWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VideoUpdateToOneWithWhereWithoutVinovoMappingInput, Prisma.VideoUpdateWithoutVinovoMappingInput>, Prisma.VideoUncheckedUpdateWithoutVinovoMappingInput>
+}
+
 export type VideoCreateNestedOneWithoutWatchlistedByInput = {
   create?: Prisma.XOR<Prisma.VideoCreateWithoutWatchlistedByInput, Prisma.VideoUncheckedCreateWithoutWatchlistedByInput>
   connectOrCreate?: Prisma.VideoCreateOrConnectWithoutWatchlistedByInput
@@ -1132,6 +1153,7 @@ export type VideoCreateWithoutCreatorInput = {
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutCreatorInput = {
@@ -1166,6 +1188,7 @@ export type VideoUncheckedCreateWithoutCreatorInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutCreatorInput = {
@@ -1257,6 +1280,7 @@ export type VideoCreateWithoutPreviewJobsInput = {
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutPreviewJobsInput = {
@@ -1291,6 +1315,7 @@ export type VideoUncheckedCreateWithoutPreviewJobsInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutPreviewJobsInput = {
@@ -1340,6 +1365,7 @@ export type VideoUpdateWithoutPreviewJobsInput = {
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutPreviewJobsInput = {
@@ -1374,6 +1400,7 @@ export type VideoUncheckedUpdateWithoutPreviewJobsInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutMegaAccountInput = {
@@ -1407,6 +1434,7 @@ export type VideoCreateWithoutMegaAccountInput = {
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutMegaAccountInput = {
@@ -1441,6 +1469,7 @@ export type VideoUncheckedCreateWithoutMegaAccountInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutMegaAccountInput = {
@@ -1467,6 +1496,160 @@ export type VideoUpdateWithWhereUniqueWithoutMegaAccountInput = {
 export type VideoUpdateManyWithWhereWithoutMegaAccountInput = {
   where: Prisma.VideoScalarWhereInput
   data: Prisma.XOR<Prisma.VideoUpdateManyMutationInput, Prisma.VideoUncheckedUpdateManyWithoutMegaAccountInput>
+}
+
+export type VideoCreateWithoutVinovoMappingInput = {
+  megaUrl?: string | null
+  megaFileId?: string | null
+  megaFileKey?: string | null
+  megaFilename: string
+  megaNodeId?: string | null
+  parentNodeId?: string | null
+  fileKeyEncrypted?: string | null
+  title: string
+  slug: string
+  creatorAssignment?: string | null
+  fileSize?: bigint | number | null
+  mimeType?: string | null
+  duration?: number | null
+  mp4Faststart?: boolean | null
+  thumbnail?: string | null
+  thumbnailAvailable?: boolean
+  embedUrl?: string | null
+  sortOrder?: number
+  tags?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  megaFa?: string | null
+  megaModifiedAt?: Date | string | null
+  creator?: Prisma.CreatorCreateNestedOneWithoutVideosInput
+  megaAccount?: Prisma.MegaAccountCreateNestedOneWithoutVideosInput
+  watchlistedBy?: Prisma.WatchlistItemCreateNestedManyWithoutVideoInput
+  savedBy?: Prisma.SavedVideoCreateNestedManyWithoutVideoInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
+  previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+}
+
+export type VideoUncheckedCreateWithoutVinovoMappingInput = {
+  id?: number
+  megaAccountId?: number | null
+  megaUrl?: string | null
+  megaFileId?: string | null
+  megaFileKey?: string | null
+  megaFilename: string
+  megaNodeId?: string | null
+  parentNodeId?: string | null
+  fileKeyEncrypted?: string | null
+  title: string
+  slug: string
+  creatorId?: number | null
+  creatorAssignment?: string | null
+  fileSize?: bigint | number | null
+  mimeType?: string | null
+  duration?: number | null
+  mp4Faststart?: boolean | null
+  thumbnail?: string | null
+  thumbnailAvailable?: boolean
+  embedUrl?: string | null
+  sortOrder?: number
+  tags?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  megaFa?: string | null
+  megaModifiedAt?: Date | string | null
+  watchlistedBy?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutVideoInput
+  savedBy?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutVideoInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
+  previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+}
+
+export type VideoCreateOrConnectWithoutVinovoMappingInput = {
+  where: Prisma.VideoWhereUniqueInput
+  create: Prisma.XOR<Prisma.VideoCreateWithoutVinovoMappingInput, Prisma.VideoUncheckedCreateWithoutVinovoMappingInput>
+}
+
+export type VideoUpsertWithoutVinovoMappingInput = {
+  update: Prisma.XOR<Prisma.VideoUpdateWithoutVinovoMappingInput, Prisma.VideoUncheckedUpdateWithoutVinovoMappingInput>
+  create: Prisma.XOR<Prisma.VideoCreateWithoutVinovoMappingInput, Prisma.VideoUncheckedCreateWithoutVinovoMappingInput>
+  where?: Prisma.VideoWhereInput
+}
+
+export type VideoUpdateToOneWithWhereWithoutVinovoMappingInput = {
+  where?: Prisma.VideoWhereInput
+  data: Prisma.XOR<Prisma.VideoUpdateWithoutVinovoMappingInput, Prisma.VideoUncheckedUpdateWithoutVinovoMappingInput>
+}
+
+export type VideoUpdateWithoutVinovoMappingInput = {
+  megaUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileKeyEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  creatorAssignment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mp4Faststart?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  thumbnail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbnailAvailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  embedUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  tags?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  megaFa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  creator?: Prisma.CreatorUpdateOneWithoutVideosNestedInput
+  megaAccount?: Prisma.MegaAccountUpdateOneWithoutVideosNestedInput
+  watchlistedBy?: Prisma.WatchlistItemUpdateManyWithoutVideoNestedInput
+  savedBy?: Prisma.SavedVideoUpdateManyWithoutVideoNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
+  previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+}
+
+export type VideoUncheckedUpdateWithoutVinovoMappingInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  megaAccountId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  megaUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileKeyEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  creatorId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  creatorAssignment?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fileSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mp4Faststart?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  thumbnail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbnailAvailable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  embedUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  tags?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  megaFa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  megaModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  watchlistedBy?: Prisma.WatchlistItemUncheckedUpdateManyWithoutVideoNestedInput
+  savedBy?: Prisma.SavedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
+  previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
+  downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutWatchlistedByInput = {
@@ -1500,6 +1683,7 @@ export type VideoCreateWithoutWatchlistedByInput = {
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutWatchlistedByInput = {
@@ -1534,6 +1718,7 @@ export type VideoUncheckedCreateWithoutWatchlistedByInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutWatchlistedByInput = {
@@ -1583,6 +1768,7 @@ export type VideoUpdateWithoutWatchlistedByInput = {
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutWatchlistedByInput = {
@@ -1617,6 +1803,7 @@ export type VideoUncheckedUpdateWithoutWatchlistedByInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutSavedByInput = {
@@ -1650,6 +1837,7 @@ export type VideoCreateWithoutSavedByInput = {
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutSavedByInput = {
@@ -1684,6 +1872,7 @@ export type VideoUncheckedCreateWithoutSavedByInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutSavedByInput = {
@@ -1733,6 +1922,7 @@ export type VideoUpdateWithoutSavedByInput = {
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutSavedByInput = {
@@ -1767,6 +1957,7 @@ export type VideoUncheckedUpdateWithoutSavedByInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutWatchHistoryInput = {
@@ -1800,6 +1991,7 @@ export type VideoCreateWithoutWatchHistoryInput = {
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutWatchHistoryInput = {
@@ -1834,6 +2026,7 @@ export type VideoUncheckedCreateWithoutWatchHistoryInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutWatchHistoryInput = {
@@ -1883,6 +2076,7 @@ export type VideoUpdateWithoutWatchHistoryInput = {
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutWatchHistoryInput = {
@@ -1917,6 +2111,7 @@ export type VideoUncheckedUpdateWithoutWatchHistoryInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutDownloadBatchItemsInput = {
@@ -1950,6 +2145,7 @@ export type VideoCreateWithoutDownloadBatchItemsInput = {
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutDownloadBatchItemsInput = {
@@ -1984,6 +2180,7 @@ export type VideoUncheckedCreateWithoutDownloadBatchItemsInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutDownloadBatchItemsInput = {
@@ -2033,6 +2230,7 @@ export type VideoUpdateWithoutDownloadBatchItemsInput = {
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutDownloadBatchItemsInput = {
@@ -2067,6 +2265,7 @@ export type VideoUncheckedUpdateWithoutDownloadBatchItemsInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoCreateWithoutUndownloadedByInput = {
@@ -2100,6 +2299,7 @@ export type VideoCreateWithoutUndownloadedByInput = {
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingCreateNestedOneWithoutVideoInput
 }
 
 export type VideoUncheckedCreateWithoutUndownloadedByInput = {
@@ -2134,6 +2334,7 @@ export type VideoUncheckedCreateWithoutUndownloadedByInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutVideoInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedCreateNestedManyWithoutVideoInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedCreateNestedManyWithoutVideoInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedCreateNestedOneWithoutVideoInput
 }
 
 export type VideoCreateOrConnectWithoutUndownloadedByInput = {
@@ -2183,6 +2384,7 @@ export type VideoUpdateWithoutUndownloadedByInput = {
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutUndownloadedByInput = {
@@ -2217,6 +2419,7 @@ export type VideoUncheckedUpdateWithoutUndownloadedByInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutVideoNestedInput
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoCreateManyCreatorInput = {
@@ -2278,6 +2481,7 @@ export type VideoUpdateWithoutCreatorInput = {
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutCreatorInput = {
@@ -2312,6 +2516,7 @@ export type VideoUncheckedUpdateWithoutCreatorInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutCreatorInput = {
@@ -2401,6 +2606,7 @@ export type VideoUpdateWithoutMegaAccountInput = {
   previewJobs?: Prisma.PreviewGenerationJobUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateWithoutMegaAccountInput = {
@@ -2435,6 +2641,7 @@ export type VideoUncheckedUpdateWithoutMegaAccountInput = {
   previewJobs?: Prisma.PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput
   downloadBatchItems?: Prisma.DownloadBatchItemUncheckedUpdateManyWithoutVideoNestedInput
   undownloadedBy?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutVideoNestedInput
+  vinovoMapping?: Prisma.VinovoMappingUncheckedUpdateOneWithoutVideoNestedInput
 }
 
 export type VideoUncheckedUpdateManyWithoutMegaAccountInput = {
@@ -2576,6 +2783,7 @@ export type VideoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   previewJobs?: boolean | Prisma.Video$previewJobsArgs<ExtArgs>
   downloadBatchItems?: boolean | Prisma.Video$downloadBatchItemsArgs<ExtArgs>
   undownloadedBy?: boolean | Prisma.Video$undownloadedByArgs<ExtArgs>
+  vinovoMapping?: boolean | Prisma.Video$vinovoMappingArgs<ExtArgs>
   _count?: boolean | Prisma.VideoCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["video"]>
 
@@ -2680,6 +2888,7 @@ export type VideoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   previewJobs?: boolean | Prisma.Video$previewJobsArgs<ExtArgs>
   downloadBatchItems?: boolean | Prisma.Video$downloadBatchItemsArgs<ExtArgs>
   undownloadedBy?: boolean | Prisma.Video$undownloadedByArgs<ExtArgs>
+  vinovoMapping?: boolean | Prisma.Video$vinovoMappingArgs<ExtArgs>
   _count?: boolean | Prisma.VideoCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VideoIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2702,6 +2911,7 @@ export type $VideoPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     previewJobs: Prisma.$PreviewGenerationJobPayload<ExtArgs>[]
     downloadBatchItems: Prisma.$DownloadBatchItemPayload<ExtArgs>[]
     undownloadedBy: Prisma.$UndownloadedVideoPayload<ExtArgs>[]
+    vinovoMapping: Prisma.$VinovoMappingPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -3144,6 +3354,7 @@ export interface Prisma__VideoClient<T, Null = never, ExtArgs extends runtime.Ty
   previewJobs<T extends Prisma.Video$previewJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$previewJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PreviewGenerationJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   downloadBatchItems<T extends Prisma.Video$downloadBatchItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$downloadBatchItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DownloadBatchItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   undownloadedBy<T extends Prisma.Video$undownloadedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$undownloadedByArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UndownloadedVideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  vinovoMapping<T extends Prisma.Video$vinovoMappingArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Video$vinovoMappingArgs<ExtArgs>>): Prisma.Prisma__VinovoMappingClient<runtime.Types.Result.GetResult<Prisma.$VinovoMappingPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3788,6 +3999,25 @@ export type Video$undownloadedByArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.UndownloadedVideoScalarFieldEnum | Prisma.UndownloadedVideoScalarFieldEnum[]
+}
+
+/**
+ * Video.vinovoMapping
+ */
+export type Video$vinovoMappingArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VinovoMapping
+   */
+  select?: Prisma.VinovoMappingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VinovoMapping
+   */
+  omit?: Prisma.VinovoMappingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VinovoMappingInclude<ExtArgs> | null
+  where?: Prisma.VinovoMappingWhereInput
 }
 
 /**
