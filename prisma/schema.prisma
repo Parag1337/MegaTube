@@ -44,6 +44,12 @@ model Video {
   title              String
   slug               String       @unique
   creatorId          Int?
+  /// Owner of a VINOVO-only video (imported from the owner's VINOVO account
+  /// with no MEGA original in MegaTube). Null for MEGA-sourced and public
+  /// catalog videos. When set, the video is private to this user even
+  /// though megaAccountId is null - every public-scope predicate must also
+  /// require ownerUserId null.
+  ownerUserId        String?
   creatorAssignment  String?      @default("none") // "none", "auto", "manual"
   fileSize           BigInt?
   mimeType           String?
@@ -66,6 +72,7 @@ model Video {
   megaModifiedAt     DateTime?
   creator            Creator?     @relation(fields: [creatorId], references: [id])
   megaAccount        MegaAccount? @relation(fields: [megaAccountId], references: [id], onDelete: Cascade)
+  owner              User?        @relation("VinovoOwnedVideo", fields: [ownerUserId], references: [id], onDelete: Cascade)
   watchlistedBy      WatchlistItem[]
   savedBy            SavedVideo[]
   watchHistory       WatchHistory[]
@@ -75,6 +82,7 @@ model Video {
   vinovoMapping      VinovoMapping?
 
   @@unique([megaAccountId, megaNodeId])
+  @@index([ownerUserId, createdAt])
   @@index([creatorId, createdAt])
   @@index([sortOrder])
   @@index([title])
@@ -109,6 +117,8 @@ model User {
   previewPaused       Boolean @default(false)
   vinovoMappings      VinovoMapping[]
   vinovoSyncState     VinovoSyncState?
+  vinovoOperations    VinovoOperation[]
+  vinovoVideos        Video[]           @relation("VinovoOwnedVideo")
 }
 
 /// Phase 5.1 durable preview-generation backlog.
@@ -236,8 +246,10 @@ model VinovoMapping {
   id                   Int       @id @default(autoincrement())
   videoId              Int       @unique
   userId               String
-  megaAccountId        Int
-  megaNodeId           String
+  /// Null for VINOVO-only videos imported from the user's own VINOVO
+  /// account (no MEGA original tracked by MegaTube).
+  megaAccountId        Int?
+  megaNodeId           String?
   megaFilename         String
   sourceSize           BigInt?
   sourceModifiedAt     DateTime?
@@ -265,6 +277,18 @@ model VinovoMapping {
   /// Upload progress for the active/last upload (bytes of source sent).
   progressBytes        BigInt    @default(0)
   progressTotal        BigInt?
+  /// When progressBytes was last updated and the measured upload rate
+  /// (source bytes/second). Used for the dashboard speed/ETA display.
+  progressUpdatedAt    DateTime?
+  bytesPerSec          Float?
+  /// Download-phase tracking (MEGA -> local temp file) for the two-stage
+  /// parallel pipeline. tempFilePath is the decrypted temp file between the
+  /// download and upload phases; deleted after verification or terminal failure.
+  downloadBytes        BigInt    @default(0)
+  downloadStartedAt    DateTime?
+  downloadCompletedAt  DateTime?
+  downloadBytesPerSec  Float?
+  tempFilePath         String?
   /// Atomic worker claim + lease so concurrent workers never upload the same
   /// mapping twice; expired leases are recovered.
   lockedBy             String?
@@ -273,7 +297,7 @@ model VinovoMapping {
   updatedAt            DateTime  @updatedAt
   video                Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
   user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  megaAccount          MegaAccount @relation(fields: [megaAccountId], references: [id], onDelete: Cascade)
+  megaAccount          MegaAccount? @relation(fields: [megaAccountId], references: [id], onDelete: SetNull)
 
   @@unique([megaAccountId, megaNodeId])
   @@index([status, nextRetryAt])
@@ -293,6 +317,9 @@ model VinovoSyncState {
   startedAt          DateTime?
   lastScanAt         DateTime?
   lastSyncAt         DateTime?
+  lastAutoSyncAt     DateTime?
+  /// JSON summary of the last synchronization run (checked/differences/...)
+  lastSyncSummary    String?
   lastError          String?
   lastErrorAt        DateTime?
   /// VINOVO-reported account snapshot (never mixed with calculated counts).
@@ -302,9 +329,54 @@ model VinovoSyncState {
   accountCheckedAt   DateTime?
   accountError       String?
   accountErrorAt     DateTime?
+  /// Per-user VINOVO API key, AES-256-GCM encrypted at rest
+  /// ("v1.<base64url(iv|ct|tag)>", same envelope as MEGA secrets).
+  /// Null = not connected. Never sent to the client; only apiKeyHint
+  /// (masked last-4) leaves the server.
+  encryptedApiKey    String?
+  /// Masked hint for display, e.g. "••••a1b2". Never reversible.
+  apiKeyHint         String?
+  /// When a key was last verified against VINOVO and saved.
+  connectedAt        DateTime?
+  /// Last VINOVO library import (file/list reconciliation) outcome.
+  lastImportAt       DateTime?
+  lastImportCount    Int?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Durable record of a multi-provider management operation (rename or
+/// delete). Used to track partial failures (for example: MEGA succeeded but
+/// the VINOVO title sync failed) so the worker can retry the provider step
+/// later and the dashboard can show exactly what is still pending.
+model VinovoOperation {
+  id             Int       @id @default(autoincrement())
+  userId         String
+  videoId        Int?
+  megaAccountId  Int?
+  megaFilename   String?
+  vinovoFilecode String?
+  /// RENAME | DELETE
+  type           String
+  /// PENDING | COMPLETED | PARTIAL | FAILED
+  status         String    @default("PENDING")
+  /// PENDING | COMPLETED | FAILED | NOT_APPLICABLE | UNSUPPORTED
+  megaStatus     String?
+  /// PENDING | COMPLETED | FAILED | NOT_APPLICABLE | UNSUPPORTED
+  vinovoStatus   String?
+  /// JSON payload for the operation (e.g. new title / provider message).
+  payload        String?
+  attempts       Int       @default(0)
+  nextRetryAt    DateTime?
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status, nextRetryAt])
+  @@index([videoId])
 }
 
 model Session {

@@ -58,6 +58,7 @@ export const ModelName = {
   MegaAccount: 'MegaAccount',
   VinovoMapping: 'VinovoMapping',
   VinovoSyncState: 'VinovoSyncState',
+  VinovoOperation: 'VinovoOperation',
   Session: 'Session',
   WatchlistItem: 'WatchlistItem',
   SavedVideo: 'SavedVideo',
@@ -119,6 +120,7 @@ export const VideoScalarFieldEnum = {
   title: 'title',
   slug: 'slug',
   creatorId: 'creatorId',
+  ownerUserId: 'ownerUserId',
   creatorAssignment: 'creatorAssignment',
   fileSize: 'fileSize',
   mimeType: 'mimeType',
@@ -232,6 +234,13 @@ export const VinovoMappingScalarFieldEnum = {
   lastVerifiedAt: 'lastVerifiedAt',
   progressBytes: 'progressBytes',
   progressTotal: 'progressTotal',
+  progressUpdatedAt: 'progressUpdatedAt',
+  bytesPerSec: 'bytesPerSec',
+  downloadBytes: 'downloadBytes',
+  downloadStartedAt: 'downloadStartedAt',
+  downloadCompletedAt: 'downloadCompletedAt',
+  downloadBytesPerSec: 'downloadBytesPerSec',
+  tempFilePath: 'tempFilePath',
   lockedBy: 'lockedBy',
   leaseExpiresAt: 'leaseExpiresAt',
   createdAt: 'createdAt',
@@ -247,6 +256,8 @@ export const VinovoSyncStateScalarFieldEnum = {
   startedAt: 'startedAt',
   lastScanAt: 'lastScanAt',
   lastSyncAt: 'lastSyncAt',
+  lastAutoSyncAt: 'lastAutoSyncAt',
+  lastSyncSummary: 'lastSyncSummary',
   lastError: 'lastError',
   lastErrorAt: 'lastErrorAt',
   accountEmail: 'accountEmail',
@@ -255,11 +266,38 @@ export const VinovoSyncStateScalarFieldEnum = {
   accountCheckedAt: 'accountCheckedAt',
   accountError: 'accountError',
   accountErrorAt: 'accountErrorAt',
+  encryptedApiKey: 'encryptedApiKey',
+  apiKeyHint: 'apiKeyHint',
+  connectedAt: 'connectedAt',
+  lastImportAt: 'lastImportAt',
+  lastImportCount: 'lastImportCount',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type VinovoSyncStateScalarFieldEnum = (typeof VinovoSyncStateScalarFieldEnum)[keyof typeof VinovoSyncStateScalarFieldEnum]
+
+
+export const VinovoOperationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  videoId: 'videoId',
+  megaAccountId: 'megaAccountId',
+  megaFilename: 'megaFilename',
+  vinovoFilecode: 'vinovoFilecode',
+  type: 'type',
+  status: 'status',
+  megaStatus: 'megaStatus',
+  vinovoStatus: 'vinovoStatus',
+  payload: 'payload',
+  attempts: 'attempts',
+  nextRetryAt: 'nextRetryAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VinovoOperationScalarFieldEnum = (typeof VinovoOperationScalarFieldEnum)[keyof typeof VinovoOperationScalarFieldEnum]
 
 
 export const SessionScalarFieldEnum = {

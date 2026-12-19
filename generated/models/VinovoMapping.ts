@@ -46,6 +46,9 @@ export type VinovoMappingAvgAggregateOutputType = {
   maxAttempts: number | null
   progressBytes: number | null
   progressTotal: number | null
+  bytesPerSec: number | null
+  downloadBytes: number | null
+  downloadBytesPerSec: number | null
 }
 
 export type VinovoMappingSumAggregateOutputType = {
@@ -57,6 +60,9 @@ export type VinovoMappingSumAggregateOutputType = {
   maxAttempts: number | null
   progressBytes: bigint | null
   progressTotal: bigint | null
+  bytesPerSec: number | null
+  downloadBytes: bigint | null
+  downloadBytesPerSec: number | null
 }
 
 export type VinovoMappingMinAggregateOutputType = {
@@ -85,6 +91,13 @@ export type VinovoMappingMinAggregateOutputType = {
   lastVerifiedAt: Date | null
   progressBytes: bigint | null
   progressTotal: bigint | null
+  progressUpdatedAt: Date | null
+  bytesPerSec: number | null
+  downloadBytes: bigint | null
+  downloadStartedAt: Date | null
+  downloadCompletedAt: Date | null
+  downloadBytesPerSec: number | null
+  tempFilePath: string | null
   lockedBy: string | null
   leaseExpiresAt: Date | null
   createdAt: Date | null
@@ -117,6 +130,13 @@ export type VinovoMappingMaxAggregateOutputType = {
   lastVerifiedAt: Date | null
   progressBytes: bigint | null
   progressTotal: bigint | null
+  progressUpdatedAt: Date | null
+  bytesPerSec: number | null
+  downloadBytes: bigint | null
+  downloadStartedAt: Date | null
+  downloadCompletedAt: Date | null
+  downloadBytesPerSec: number | null
+  tempFilePath: string | null
   lockedBy: string | null
   leaseExpiresAt: Date | null
   createdAt: Date | null
@@ -149,6 +169,13 @@ export type VinovoMappingCountAggregateOutputType = {
   lastVerifiedAt: number
   progressBytes: number
   progressTotal: number
+  progressUpdatedAt: number
+  bytesPerSec: number
+  downloadBytes: number
+  downloadStartedAt: number
+  downloadCompletedAt: number
+  downloadBytesPerSec: number
+  tempFilePath: number
   lockedBy: number
   leaseExpiresAt: number
   createdAt: number
@@ -166,6 +193,9 @@ export type VinovoMappingAvgAggregateInputType = {
   maxAttempts?: true
   progressBytes?: true
   progressTotal?: true
+  bytesPerSec?: true
+  downloadBytes?: true
+  downloadBytesPerSec?: true
 }
 
 export type VinovoMappingSumAggregateInputType = {
@@ -177,6 +207,9 @@ export type VinovoMappingSumAggregateInputType = {
   maxAttempts?: true
   progressBytes?: true
   progressTotal?: true
+  bytesPerSec?: true
+  downloadBytes?: true
+  downloadBytesPerSec?: true
 }
 
 export type VinovoMappingMinAggregateInputType = {
@@ -205,6 +238,13 @@ export type VinovoMappingMinAggregateInputType = {
   lastVerifiedAt?: true
   progressBytes?: true
   progressTotal?: true
+  progressUpdatedAt?: true
+  bytesPerSec?: true
+  downloadBytes?: true
+  downloadStartedAt?: true
+  downloadCompletedAt?: true
+  downloadBytesPerSec?: true
+  tempFilePath?: true
   lockedBy?: true
   leaseExpiresAt?: true
   createdAt?: true
@@ -237,6 +277,13 @@ export type VinovoMappingMaxAggregateInputType = {
   lastVerifiedAt?: true
   progressBytes?: true
   progressTotal?: true
+  progressUpdatedAt?: true
+  bytesPerSec?: true
+  downloadBytes?: true
+  downloadStartedAt?: true
+  downloadCompletedAt?: true
+  downloadBytesPerSec?: true
+  tempFilePath?: true
   lockedBy?: true
   leaseExpiresAt?: true
   createdAt?: true
@@ -269,6 +316,13 @@ export type VinovoMappingCountAggregateInputType = {
   lastVerifiedAt?: true
   progressBytes?: true
   progressTotal?: true
+  progressUpdatedAt?: true
+  bytesPerSec?: true
+  downloadBytes?: true
+  downloadStartedAt?: true
+  downloadCompletedAt?: true
+  downloadBytesPerSec?: true
+  tempFilePath?: true
   lockedBy?: true
   leaseExpiresAt?: true
   createdAt?: true
@@ -366,8 +420,8 @@ export type VinovoMappingGroupByOutputType = {
   id: number
   videoId: number
   userId: string
-  megaAccountId: number
-  megaNodeId: string
+  megaAccountId: number | null
+  megaNodeId: string | null
   megaFilename: string
   sourceSize: bigint | null
   sourceModifiedAt: Date | null
@@ -388,6 +442,13 @@ export type VinovoMappingGroupByOutputType = {
   lastVerifiedAt: Date | null
   progressBytes: bigint
   progressTotal: bigint | null
+  progressUpdatedAt: Date | null
+  bytesPerSec: number | null
+  downloadBytes: bigint
+  downloadStartedAt: Date | null
+  downloadCompletedAt: Date | null
+  downloadBytesPerSec: number | null
+  tempFilePath: string | null
   lockedBy: string | null
   leaseExpiresAt: Date | null
   createdAt: Date
@@ -421,8 +482,8 @@ export type VinovoMappingWhereInput = {
   id?: Prisma.IntFilter<"VinovoMapping"> | number
   videoId?: Prisma.IntFilter<"VinovoMapping"> | number
   userId?: Prisma.StringFilter<"VinovoMapping"> | string
-  megaAccountId?: Prisma.IntFilter<"VinovoMapping"> | number
-  megaNodeId?: Prisma.StringFilter<"VinovoMapping"> | string
+  megaAccountId?: Prisma.IntNullableFilter<"VinovoMapping"> | number | null
+  megaNodeId?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   megaFilename?: Prisma.StringFilter<"VinovoMapping"> | string
   sourceSize?: Prisma.BigIntNullableFilter<"VinovoMapping"> | bigint | number | null
   sourceModifiedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
@@ -443,21 +504,28 @@ export type VinovoMappingWhereInput = {
   lastVerifiedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
   progressBytes?: Prisma.BigIntFilter<"VinovoMapping"> | bigint | number
   progressTotal?: Prisma.BigIntNullableFilter<"VinovoMapping"> | bigint | number | null
+  progressUpdatedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  bytesPerSec?: Prisma.FloatNullableFilter<"VinovoMapping"> | number | null
+  downloadBytes?: Prisma.BigIntFilter<"VinovoMapping"> | bigint | number
+  downloadStartedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  downloadCompletedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  downloadBytesPerSec?: Prisma.FloatNullableFilter<"VinovoMapping"> | number | null
+  tempFilePath?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   lockedBy?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"VinovoMapping"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"VinovoMapping"> | Date | string
   video?: Prisma.XOR<Prisma.VideoScalarRelationFilter, Prisma.VideoWhereInput>
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-  megaAccount?: Prisma.XOR<Prisma.MegaAccountScalarRelationFilter, Prisma.MegaAccountWhereInput>
+  megaAccount?: Prisma.XOR<Prisma.MegaAccountNullableScalarRelationFilter, Prisma.MegaAccountWhereInput> | null
 }
 
 export type VinovoMappingOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   videoId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  megaAccountId?: Prisma.SortOrder
-  megaNodeId?: Prisma.SortOrder
+  megaAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
+  megaNodeId?: Prisma.SortOrderInput | Prisma.SortOrder
   megaFilename?: Prisma.SortOrder
   sourceSize?: Prisma.SortOrderInput | Prisma.SortOrder
   sourceModifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -478,6 +546,13 @@ export type VinovoMappingOrderByWithRelationInput = {
   lastVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   progressBytes?: Prisma.SortOrder
   progressTotal?: Prisma.SortOrderInput | Prisma.SortOrder
+  progressUpdatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  bytesPerSec?: Prisma.SortOrderInput | Prisma.SortOrder
+  downloadBytes?: Prisma.SortOrder
+  downloadStartedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  downloadCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  downloadBytesPerSec?: Prisma.SortOrderInput | Prisma.SortOrder
+  tempFilePath?: Prisma.SortOrderInput | Prisma.SortOrder
   lockedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -496,8 +571,8 @@ export type VinovoMappingWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.VinovoMappingWhereInput[]
   NOT?: Prisma.VinovoMappingWhereInput | Prisma.VinovoMappingWhereInput[]
   userId?: Prisma.StringFilter<"VinovoMapping"> | string
-  megaAccountId?: Prisma.IntFilter<"VinovoMapping"> | number
-  megaNodeId?: Prisma.StringFilter<"VinovoMapping"> | string
+  megaAccountId?: Prisma.IntNullableFilter<"VinovoMapping"> | number | null
+  megaNodeId?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   megaFilename?: Prisma.StringFilter<"VinovoMapping"> | string
   sourceSize?: Prisma.BigIntNullableFilter<"VinovoMapping"> | bigint | number | null
   sourceModifiedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
@@ -517,21 +592,28 @@ export type VinovoMappingWhereUniqueInput = Prisma.AtLeast<{
   lastVerifiedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
   progressBytes?: Prisma.BigIntFilter<"VinovoMapping"> | bigint | number
   progressTotal?: Prisma.BigIntNullableFilter<"VinovoMapping"> | bigint | number | null
+  progressUpdatedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  bytesPerSec?: Prisma.FloatNullableFilter<"VinovoMapping"> | number | null
+  downloadBytes?: Prisma.BigIntFilter<"VinovoMapping"> | bigint | number
+  downloadStartedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  downloadCompletedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  downloadBytesPerSec?: Prisma.FloatNullableFilter<"VinovoMapping"> | number | null
+  tempFilePath?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   lockedBy?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"VinovoMapping"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"VinovoMapping"> | Date | string
   video?: Prisma.XOR<Prisma.VideoScalarRelationFilter, Prisma.VideoWhereInput>
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-  megaAccount?: Prisma.XOR<Prisma.MegaAccountScalarRelationFilter, Prisma.MegaAccountWhereInput>
+  megaAccount?: Prisma.XOR<Prisma.MegaAccountNullableScalarRelationFilter, Prisma.MegaAccountWhereInput> | null
 }, "id" | "videoId" | "vinovoFilecode" | "megaAccountId_megaNodeId">
 
 export type VinovoMappingOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   videoId?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  megaAccountId?: Prisma.SortOrder
-  megaNodeId?: Prisma.SortOrder
+  megaAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
+  megaNodeId?: Prisma.SortOrderInput | Prisma.SortOrder
   megaFilename?: Prisma.SortOrder
   sourceSize?: Prisma.SortOrderInput | Prisma.SortOrder
   sourceModifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -552,6 +634,13 @@ export type VinovoMappingOrderByWithAggregationInput = {
   lastVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   progressBytes?: Prisma.SortOrder
   progressTotal?: Prisma.SortOrderInput | Prisma.SortOrder
+  progressUpdatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  bytesPerSec?: Prisma.SortOrderInput | Prisma.SortOrder
+  downloadBytes?: Prisma.SortOrder
+  downloadStartedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  downloadCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  downloadBytesPerSec?: Prisma.SortOrderInput | Prisma.SortOrder
+  tempFilePath?: Prisma.SortOrderInput | Prisma.SortOrder
   lockedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -570,8 +659,8 @@ export type VinovoMappingScalarWhereWithAggregatesInput = {
   id?: Prisma.IntWithAggregatesFilter<"VinovoMapping"> | number
   videoId?: Prisma.IntWithAggregatesFilter<"VinovoMapping"> | number
   userId?: Prisma.StringWithAggregatesFilter<"VinovoMapping"> | string
-  megaAccountId?: Prisma.IntWithAggregatesFilter<"VinovoMapping"> | number
-  megaNodeId?: Prisma.StringWithAggregatesFilter<"VinovoMapping"> | string
+  megaAccountId?: Prisma.IntNullableWithAggregatesFilter<"VinovoMapping"> | number | null
+  megaNodeId?: Prisma.StringNullableWithAggregatesFilter<"VinovoMapping"> | string | null
   megaFilename?: Prisma.StringWithAggregatesFilter<"VinovoMapping"> | string
   sourceSize?: Prisma.BigIntNullableWithAggregatesFilter<"VinovoMapping"> | bigint | number | null
   sourceModifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoMapping"> | Date | string | null
@@ -592,6 +681,13 @@ export type VinovoMappingScalarWhereWithAggregatesInput = {
   lastVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoMapping"> | Date | string | null
   progressBytes?: Prisma.BigIntWithAggregatesFilter<"VinovoMapping"> | bigint | number
   progressTotal?: Prisma.BigIntNullableWithAggregatesFilter<"VinovoMapping"> | bigint | number | null
+  progressUpdatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoMapping"> | Date | string | null
+  bytesPerSec?: Prisma.FloatNullableWithAggregatesFilter<"VinovoMapping"> | number | null
+  downloadBytes?: Prisma.BigIntWithAggregatesFilter<"VinovoMapping"> | bigint | number
+  downloadStartedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoMapping"> | Date | string | null
+  downloadCompletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoMapping"> | Date | string | null
+  downloadBytesPerSec?: Prisma.FloatNullableWithAggregatesFilter<"VinovoMapping"> | number | null
+  tempFilePath?: Prisma.StringNullableWithAggregatesFilter<"VinovoMapping"> | string | null
   lockedBy?: Prisma.StringNullableWithAggregatesFilter<"VinovoMapping"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoMapping"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"VinovoMapping"> | Date | string
@@ -599,7 +695,7 @@ export type VinovoMappingScalarWhereWithAggregatesInput = {
 }
 
 export type VinovoMappingCreateInput = {
-  megaNodeId: string
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -620,21 +716,28 @@ export type VinovoMappingCreateInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   video: Prisma.VideoCreateNestedOneWithoutVinovoMappingInput
   user: Prisma.UserCreateNestedOneWithoutVinovoMappingsInput
-  megaAccount: Prisma.MegaAccountCreateNestedOneWithoutVinovoMappingsInput
+  megaAccount?: Prisma.MegaAccountCreateNestedOneWithoutVinovoMappingsInput
 }
 
 export type VinovoMappingUncheckedCreateInput = {
   id?: number
   videoId: number
   userId: string
-  megaAccountId: number
-  megaNodeId: string
+  megaAccountId?: number | null
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -655,6 +758,13 @@ export type VinovoMappingUncheckedCreateInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
@@ -662,7 +772,7 @@ export type VinovoMappingUncheckedCreateInput = {
 }
 
 export type VinovoMappingUpdateInput = {
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -683,21 +793,28 @@ export type VinovoMappingUpdateInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   video?: Prisma.VideoUpdateOneRequiredWithoutVinovoMappingNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutVinovoMappingsNestedInput
-  megaAccount?: Prisma.MegaAccountUpdateOneRequiredWithoutVinovoMappingsNestedInput
+  megaAccount?: Prisma.MegaAccountUpdateOneWithoutVinovoMappingsNestedInput
 }
 
 export type VinovoMappingUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   videoId?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  megaAccountId?: Prisma.IntFieldUpdateOperationsInput | number
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaAccountId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -718,6 +835,13 @@ export type VinovoMappingUncheckedUpdateInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -728,8 +852,8 @@ export type VinovoMappingCreateManyInput = {
   id?: number
   videoId: number
   userId: string
-  megaAccountId: number
-  megaNodeId: string
+  megaAccountId?: number | null
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -750,6 +874,13 @@ export type VinovoMappingCreateManyInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
@@ -757,7 +888,7 @@ export type VinovoMappingCreateManyInput = {
 }
 
 export type VinovoMappingUpdateManyMutationInput = {
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -778,6 +909,13 @@ export type VinovoMappingUpdateManyMutationInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -788,8 +926,8 @@ export type VinovoMappingUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   videoId?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  megaAccountId?: Prisma.IntFieldUpdateOperationsInput | number
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaAccountId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -810,6 +948,13 @@ export type VinovoMappingUncheckedUpdateManyInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -862,6 +1007,13 @@ export type VinovoMappingCountOrderByAggregateInput = {
   lastVerifiedAt?: Prisma.SortOrder
   progressBytes?: Prisma.SortOrder
   progressTotal?: Prisma.SortOrder
+  progressUpdatedAt?: Prisma.SortOrder
+  bytesPerSec?: Prisma.SortOrder
+  downloadBytes?: Prisma.SortOrder
+  downloadStartedAt?: Prisma.SortOrder
+  downloadCompletedAt?: Prisma.SortOrder
+  downloadBytesPerSec?: Prisma.SortOrder
+  tempFilePath?: Prisma.SortOrder
   lockedBy?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -877,6 +1029,9 @@ export type VinovoMappingAvgOrderByAggregateInput = {
   maxAttempts?: Prisma.SortOrder
   progressBytes?: Prisma.SortOrder
   progressTotal?: Prisma.SortOrder
+  bytesPerSec?: Prisma.SortOrder
+  downloadBytes?: Prisma.SortOrder
+  downloadBytesPerSec?: Prisma.SortOrder
 }
 
 export type VinovoMappingMaxOrderByAggregateInput = {
@@ -905,6 +1060,13 @@ export type VinovoMappingMaxOrderByAggregateInput = {
   lastVerifiedAt?: Prisma.SortOrder
   progressBytes?: Prisma.SortOrder
   progressTotal?: Prisma.SortOrder
+  progressUpdatedAt?: Prisma.SortOrder
+  bytesPerSec?: Prisma.SortOrder
+  downloadBytes?: Prisma.SortOrder
+  downloadStartedAt?: Prisma.SortOrder
+  downloadCompletedAt?: Prisma.SortOrder
+  downloadBytesPerSec?: Prisma.SortOrder
+  tempFilePath?: Prisma.SortOrder
   lockedBy?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -937,6 +1099,13 @@ export type VinovoMappingMinOrderByAggregateInput = {
   lastVerifiedAt?: Prisma.SortOrder
   progressBytes?: Prisma.SortOrder
   progressTotal?: Prisma.SortOrder
+  progressUpdatedAt?: Prisma.SortOrder
+  bytesPerSec?: Prisma.SortOrder
+  downloadBytes?: Prisma.SortOrder
+  downloadStartedAt?: Prisma.SortOrder
+  downloadCompletedAt?: Prisma.SortOrder
+  downloadBytesPerSec?: Prisma.SortOrder
+  tempFilePath?: Prisma.SortOrder
   lockedBy?: Prisma.SortOrder
   leaseExpiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -952,6 +1121,9 @@ export type VinovoMappingSumOrderByAggregateInput = {
   maxAttempts?: Prisma.SortOrder
   progressBytes?: Prisma.SortOrder
   progressTotal?: Prisma.SortOrder
+  bytesPerSec?: Prisma.SortOrder
+  downloadBytes?: Prisma.SortOrder
+  downloadBytesPerSec?: Prisma.SortOrder
 }
 
 export type VinovoMappingCreateNestedOneWithoutVideoInput = {
@@ -1078,8 +1250,16 @@ export type BigIntFieldUpdateOperationsInput = {
   divide?: bigint | number
 }
 
+export type NullableFloatFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type VinovoMappingCreateWithoutVideoInput = {
-  megaNodeId: string
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -1100,19 +1280,26 @@ export type VinovoMappingCreateWithoutVideoInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutVinovoMappingsInput
-  megaAccount: Prisma.MegaAccountCreateNestedOneWithoutVinovoMappingsInput
+  megaAccount?: Prisma.MegaAccountCreateNestedOneWithoutVinovoMappingsInput
 }
 
 export type VinovoMappingUncheckedCreateWithoutVideoInput = {
   id?: number
   userId: string
-  megaAccountId: number
-  megaNodeId: string
+  megaAccountId?: number | null
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -1133,6 +1320,13 @@ export type VinovoMappingUncheckedCreateWithoutVideoInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
@@ -1156,7 +1350,7 @@ export type VinovoMappingUpdateToOneWithWhereWithoutVideoInput = {
 }
 
 export type VinovoMappingUpdateWithoutVideoInput = {
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1177,19 +1371,26 @@ export type VinovoMappingUpdateWithoutVideoInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutVinovoMappingsNestedInput
-  megaAccount?: Prisma.MegaAccountUpdateOneRequiredWithoutVinovoMappingsNestedInput
+  megaAccount?: Prisma.MegaAccountUpdateOneWithoutVinovoMappingsNestedInput
 }
 
 export type VinovoMappingUncheckedUpdateWithoutVideoInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  megaAccountId?: Prisma.IntFieldUpdateOperationsInput | number
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaAccountId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1210,6 +1411,13 @@ export type VinovoMappingUncheckedUpdateWithoutVideoInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1217,7 +1425,7 @@ export type VinovoMappingUncheckedUpdateWithoutVideoInput = {
 }
 
 export type VinovoMappingCreateWithoutUserInput = {
-  megaNodeId: string
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -1238,19 +1446,26 @@ export type VinovoMappingCreateWithoutUserInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   video: Prisma.VideoCreateNestedOneWithoutVinovoMappingInput
-  megaAccount: Prisma.MegaAccountCreateNestedOneWithoutVinovoMappingsInput
+  megaAccount?: Prisma.MegaAccountCreateNestedOneWithoutVinovoMappingsInput
 }
 
 export type VinovoMappingUncheckedCreateWithoutUserInput = {
   id?: number
   videoId: number
-  megaAccountId: number
-  megaNodeId: string
+  megaAccountId?: number | null
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -1271,6 +1486,13 @@ export type VinovoMappingUncheckedCreateWithoutUserInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
@@ -1310,8 +1532,8 @@ export type VinovoMappingScalarWhereInput = {
   id?: Prisma.IntFilter<"VinovoMapping"> | number
   videoId?: Prisma.IntFilter<"VinovoMapping"> | number
   userId?: Prisma.StringFilter<"VinovoMapping"> | string
-  megaAccountId?: Prisma.IntFilter<"VinovoMapping"> | number
-  megaNodeId?: Prisma.StringFilter<"VinovoMapping"> | string
+  megaAccountId?: Prisma.IntNullableFilter<"VinovoMapping"> | number | null
+  megaNodeId?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   megaFilename?: Prisma.StringFilter<"VinovoMapping"> | string
   sourceSize?: Prisma.BigIntNullableFilter<"VinovoMapping"> | bigint | number | null
   sourceModifiedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
@@ -1332,6 +1554,13 @@ export type VinovoMappingScalarWhereInput = {
   lastVerifiedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
   progressBytes?: Prisma.BigIntFilter<"VinovoMapping"> | bigint | number
   progressTotal?: Prisma.BigIntNullableFilter<"VinovoMapping"> | bigint | number | null
+  progressUpdatedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  bytesPerSec?: Prisma.FloatNullableFilter<"VinovoMapping"> | number | null
+  downloadBytes?: Prisma.BigIntFilter<"VinovoMapping"> | bigint | number
+  downloadStartedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  downloadCompletedAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
+  downloadBytesPerSec?: Prisma.FloatNullableFilter<"VinovoMapping"> | number | null
+  tempFilePath?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   lockedBy?: Prisma.StringNullableFilter<"VinovoMapping"> | string | null
   leaseExpiresAt?: Prisma.DateTimeNullableFilter<"VinovoMapping"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"VinovoMapping"> | Date | string
@@ -1339,7 +1568,7 @@ export type VinovoMappingScalarWhereInput = {
 }
 
 export type VinovoMappingCreateWithoutMegaAccountInput = {
-  megaNodeId: string
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -1360,6 +1589,13 @@ export type VinovoMappingCreateWithoutMegaAccountInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
@@ -1372,7 +1608,7 @@ export type VinovoMappingUncheckedCreateWithoutMegaAccountInput = {
   id?: number
   videoId: number
   userId: string
-  megaNodeId: string
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -1393,6 +1629,13 @@ export type VinovoMappingUncheckedCreateWithoutMegaAccountInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
@@ -1428,8 +1671,8 @@ export type VinovoMappingUpdateManyWithWhereWithoutMegaAccountInput = {
 export type VinovoMappingCreateManyUserInput = {
   id?: number
   videoId: number
-  megaAccountId: number
-  megaNodeId: string
+  megaAccountId?: number | null
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -1450,6 +1693,13 @@ export type VinovoMappingCreateManyUserInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
@@ -1457,7 +1707,7 @@ export type VinovoMappingCreateManyUserInput = {
 }
 
 export type VinovoMappingUpdateWithoutUserInput = {
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1478,19 +1728,26 @@ export type VinovoMappingUpdateWithoutUserInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   video?: Prisma.VideoUpdateOneRequiredWithoutVinovoMappingNestedInput
-  megaAccount?: Prisma.MegaAccountUpdateOneRequiredWithoutVinovoMappingsNestedInput
+  megaAccount?: Prisma.MegaAccountUpdateOneWithoutVinovoMappingsNestedInput
 }
 
 export type VinovoMappingUncheckedUpdateWithoutUserInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   videoId?: Prisma.IntFieldUpdateOperationsInput | number
-  megaAccountId?: Prisma.IntFieldUpdateOperationsInput | number
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaAccountId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1511,6 +1768,13 @@ export type VinovoMappingUncheckedUpdateWithoutUserInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1520,8 +1784,8 @@ export type VinovoMappingUncheckedUpdateWithoutUserInput = {
 export type VinovoMappingUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   videoId?: Prisma.IntFieldUpdateOperationsInput | number
-  megaAccountId?: Prisma.IntFieldUpdateOperationsInput | number
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaAccountId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1542,6 +1806,13 @@ export type VinovoMappingUncheckedUpdateManyWithoutUserInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1552,7 +1823,7 @@ export type VinovoMappingCreateManyMegaAccountInput = {
   id?: number
   videoId: number
   userId: string
-  megaNodeId: string
+  megaNodeId?: string | null
   megaFilename: string
   sourceSize?: bigint | number | null
   sourceModifiedAt?: Date | string | null
@@ -1573,6 +1844,13 @@ export type VinovoMappingCreateManyMegaAccountInput = {
   lastVerifiedAt?: Date | string | null
   progressBytes?: bigint | number
   progressTotal?: bigint | number | null
+  progressUpdatedAt?: Date | string | null
+  bytesPerSec?: number | null
+  downloadBytes?: bigint | number
+  downloadStartedAt?: Date | string | null
+  downloadCompletedAt?: Date | string | null
+  downloadBytesPerSec?: number | null
+  tempFilePath?: string | null
   lockedBy?: string | null
   leaseExpiresAt?: Date | string | null
   createdAt?: Date | string
@@ -1580,7 +1858,7 @@ export type VinovoMappingCreateManyMegaAccountInput = {
 }
 
 export type VinovoMappingUpdateWithoutMegaAccountInput = {
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1601,6 +1879,13 @@ export type VinovoMappingUpdateWithoutMegaAccountInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1613,7 +1898,7 @@ export type VinovoMappingUncheckedUpdateWithoutMegaAccountInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   videoId?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1634,6 +1919,13 @@ export type VinovoMappingUncheckedUpdateWithoutMegaAccountInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1644,7 +1936,7 @@ export type VinovoMappingUncheckedUpdateManyWithoutMegaAccountInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   videoId?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  megaNodeId?: Prisma.StringFieldUpdateOperationsInput | string
+  megaNodeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   megaFilename?: Prisma.StringFieldUpdateOperationsInput | string
   sourceSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   sourceModifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1665,6 +1957,13 @@ export type VinovoMappingUncheckedUpdateManyWithoutMegaAccountInput = {
   lastVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   progressBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   progressTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  progressUpdatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  downloadBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  downloadStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  downloadBytesPerSec?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  tempFilePath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lockedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1699,13 +1998,20 @@ export type VinovoMappingSelect<ExtArgs extends runtime.Types.Extensions.Interna
   lastVerifiedAt?: boolean
   progressBytes?: boolean
   progressTotal?: boolean
+  progressUpdatedAt?: boolean
+  bytesPerSec?: boolean
+  downloadBytes?: boolean
+  downloadStartedAt?: boolean
+  downloadCompletedAt?: boolean
+  downloadBytesPerSec?: boolean
+  tempFilePath?: boolean
   lockedBy?: boolean
   leaseExpiresAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  megaAccount?: boolean | Prisma.MegaAccountDefaultArgs<ExtArgs>
+  megaAccount?: boolean | Prisma.VinovoMapping$megaAccountArgs<ExtArgs>
 }, ExtArgs["result"]["vinovoMapping"]>
 
 export type VinovoMappingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1734,13 +2040,20 @@ export type VinovoMappingSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   lastVerifiedAt?: boolean
   progressBytes?: boolean
   progressTotal?: boolean
+  progressUpdatedAt?: boolean
+  bytesPerSec?: boolean
+  downloadBytes?: boolean
+  downloadStartedAt?: boolean
+  downloadCompletedAt?: boolean
+  downloadBytesPerSec?: boolean
+  tempFilePath?: boolean
   lockedBy?: boolean
   leaseExpiresAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  megaAccount?: boolean | Prisma.MegaAccountDefaultArgs<ExtArgs>
+  megaAccount?: boolean | Prisma.VinovoMapping$megaAccountArgs<ExtArgs>
 }, ExtArgs["result"]["vinovoMapping"]>
 
 export type VinovoMappingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1769,13 +2082,20 @@ export type VinovoMappingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   lastVerifiedAt?: boolean
   progressBytes?: boolean
   progressTotal?: boolean
+  progressUpdatedAt?: boolean
+  bytesPerSec?: boolean
+  downloadBytes?: boolean
+  downloadStartedAt?: boolean
+  downloadCompletedAt?: boolean
+  downloadBytesPerSec?: boolean
+  tempFilePath?: boolean
   lockedBy?: boolean
   leaseExpiresAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  megaAccount?: boolean | Prisma.MegaAccountDefaultArgs<ExtArgs>
+  megaAccount?: boolean | Prisma.VinovoMapping$megaAccountArgs<ExtArgs>
 }, ExtArgs["result"]["vinovoMapping"]>
 
 export type VinovoMappingSelectScalar = {
@@ -1804,27 +2124,34 @@ export type VinovoMappingSelectScalar = {
   lastVerifiedAt?: boolean
   progressBytes?: boolean
   progressTotal?: boolean
+  progressUpdatedAt?: boolean
+  bytesPerSec?: boolean
+  downloadBytes?: boolean
+  downloadStartedAt?: boolean
+  downloadCompletedAt?: boolean
+  downloadBytesPerSec?: boolean
+  tempFilePath?: boolean
   lockedBy?: boolean
   leaseExpiresAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type VinovoMappingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "videoId" | "userId" | "megaAccountId" | "megaNodeId" | "megaFilename" | "sourceSize" | "sourceModifiedAt" | "sourceFingerprint" | "title" | "status" | "vinovoFilecode" | "embedUrl" | "downloadUrl" | "uploadAttempts" | "maxAttempts" | "nextRetryAt" | "lastError" | "lastErrorAt" | "lastAttemptAt" | "lastUploadStartedAt" | "lastUploadCompletedAt" | "lastVerifiedAt" | "progressBytes" | "progressTotal" | "lockedBy" | "leaseExpiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["vinovoMapping"]>
+export type VinovoMappingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "videoId" | "userId" | "megaAccountId" | "megaNodeId" | "megaFilename" | "sourceSize" | "sourceModifiedAt" | "sourceFingerprint" | "title" | "status" | "vinovoFilecode" | "embedUrl" | "downloadUrl" | "uploadAttempts" | "maxAttempts" | "nextRetryAt" | "lastError" | "lastErrorAt" | "lastAttemptAt" | "lastUploadStartedAt" | "lastUploadCompletedAt" | "lastVerifiedAt" | "progressBytes" | "progressTotal" | "progressUpdatedAt" | "bytesPerSec" | "downloadBytes" | "downloadStartedAt" | "downloadCompletedAt" | "downloadBytesPerSec" | "tempFilePath" | "lockedBy" | "leaseExpiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["vinovoMapping"]>
 export type VinovoMappingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  megaAccount?: boolean | Prisma.MegaAccountDefaultArgs<ExtArgs>
+  megaAccount?: boolean | Prisma.VinovoMapping$megaAccountArgs<ExtArgs>
 }
 export type VinovoMappingIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  megaAccount?: boolean | Prisma.MegaAccountDefaultArgs<ExtArgs>
+  megaAccount?: boolean | Prisma.VinovoMapping$megaAccountArgs<ExtArgs>
 }
 export type VinovoMappingIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
-  megaAccount?: boolean | Prisma.MegaAccountDefaultArgs<ExtArgs>
+  megaAccount?: boolean | Prisma.VinovoMapping$megaAccountArgs<ExtArgs>
 }
 
 export type $VinovoMappingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1832,14 +2159,18 @@ export type $VinovoMappingPayload<ExtArgs extends runtime.Types.Extensions.Inter
   objects: {
     video: Prisma.$VideoPayload<ExtArgs>
     user: Prisma.$UserPayload<ExtArgs>
-    megaAccount: Prisma.$MegaAccountPayload<ExtArgs>
+    megaAccount: Prisma.$MegaAccountPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
     videoId: number
     userId: string
-    megaAccountId: number
-    megaNodeId: string
+    /**
+     * Null for VINOVO-only videos imported from the user's own VINOVO
+     * account (no MEGA original tracked by MegaTube).
+     */
+    megaAccountId: number | null
+    megaNodeId: string | null
     megaFilename: string
     sourceSize: bigint | null
     sourceModifiedAt: Date | null
@@ -1877,6 +2208,22 @@ export type $VinovoMappingPayload<ExtArgs extends runtime.Types.Extensions.Inter
      */
     progressBytes: bigint
     progressTotal: bigint | null
+    /**
+     * When progressBytes was last updated and the measured upload rate
+     * (source bytes/second). Used for the dashboard speed/ETA display.
+     */
+    progressUpdatedAt: Date | null
+    bytesPerSec: number | null
+    /**
+     * Download-phase tracking (MEGA -> local temp file) for the two-stage
+     * parallel pipeline. tempFilePath is the decrypted temp file between the
+     * download and upload phases; deleted after verification or terminal failure.
+     */
+    downloadBytes: bigint
+    downloadStartedAt: Date | null
+    downloadCompletedAt: Date | null
+    downloadBytesPerSec: number | null
+    tempFilePath: string | null
     /**
      * Atomic worker claim + lease so concurrent workers never upload the same
      * mapping twice; expired leases are recovered.
@@ -2281,7 +2628,7 @@ export interface Prisma__VinovoMappingClient<T, Null = never, ExtArgs extends ru
   readonly [Symbol.toStringTag]: "PrismaPromise"
   video<T extends Prisma.VideoDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VideoDefaultArgs<ExtArgs>>): Prisma.Prisma__VideoClient<runtime.Types.Result.GetResult<Prisma.$VideoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-  megaAccount<T extends Prisma.MegaAccountDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MegaAccountDefaultArgs<ExtArgs>>): Prisma.Prisma__MegaAccountClient<runtime.Types.Result.GetResult<Prisma.$MegaAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  megaAccount<T extends Prisma.VinovoMapping$megaAccountArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VinovoMapping$megaAccountArgs<ExtArgs>>): Prisma.Prisma__MegaAccountClient<runtime.Types.Result.GetResult<Prisma.$MegaAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2336,6 +2683,13 @@ export interface VinovoMappingFieldRefs {
   readonly lastVerifiedAt: Prisma.FieldRef<"VinovoMapping", 'DateTime'>
   readonly progressBytes: Prisma.FieldRef<"VinovoMapping", 'BigInt'>
   readonly progressTotal: Prisma.FieldRef<"VinovoMapping", 'BigInt'>
+  readonly progressUpdatedAt: Prisma.FieldRef<"VinovoMapping", 'DateTime'>
+  readonly bytesPerSec: Prisma.FieldRef<"VinovoMapping", 'Float'>
+  readonly downloadBytes: Prisma.FieldRef<"VinovoMapping", 'BigInt'>
+  readonly downloadStartedAt: Prisma.FieldRef<"VinovoMapping", 'DateTime'>
+  readonly downloadCompletedAt: Prisma.FieldRef<"VinovoMapping", 'DateTime'>
+  readonly downloadBytesPerSec: Prisma.FieldRef<"VinovoMapping", 'Float'>
+  readonly tempFilePath: Prisma.FieldRef<"VinovoMapping", 'String'>
   readonly lockedBy: Prisma.FieldRef<"VinovoMapping", 'String'>
   readonly leaseExpiresAt: Prisma.FieldRef<"VinovoMapping", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"VinovoMapping", 'DateTime'>
@@ -2747,6 +3101,25 @@ export type VinovoMappingDeleteManyArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many VinovoMappings to delete.
    */
   limit?: number
+}
+
+/**
+ * VinovoMapping.megaAccount
+ */
+export type VinovoMapping$megaAccountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MegaAccount
+   */
+  select?: Prisma.MegaAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MegaAccount
+   */
+  omit?: Prisma.MegaAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MegaAccountInclude<ExtArgs> | null
+  where?: Prisma.MegaAccountWhereInput
 }
 
 /**

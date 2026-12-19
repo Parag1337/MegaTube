@@ -84,6 +84,14 @@ export type VinovoMapping = Prisma.VinovoMappingModel
  */
 export type VinovoSyncState = Prisma.VinovoSyncStateModel
 /**
+ * Model VinovoOperation
+ * Durable record of a multi-provider management operation (rename or
+ * delete). Used to track partial failures (for example: MEGA succeeded but
+ * the VINOVO title sync failed) so the worker can retry the provider step
+ * later and the dashboard can show exactly what is still pending.
+ */
+export type VinovoOperation = Prisma.VinovoOperationModel
+/**
  * Model Session
  * 
  */

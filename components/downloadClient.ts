@@ -285,3 +285,29 @@ export async function startDownload(
     };
   }
 }
+
+/**
+ * VINOVO-only download (videos with no MEGA original in MegaTube): ask the
+ * server for a FRESH, live-checked VINOVO download URL using the owner's
+ * key, then open it directly - no bytes are proxied through Next.js.
+ * Returns an error message on failure, null on success.
+ */
+export async function startVinovoDownload(videoId: number): Promise<string | null> {
+  try {
+    const res = await fetch(`/api/vinovo/files/${videoId}/download`, { cache: 'no-store' });
+    const data = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+    if (!res.ok || !data?.url) {
+      return data?.error || 'Could not get a VINOVO download link.';
+    }
+    const anchor = document.createElement('a');
+    anchor.href = data.url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    return null;
+  } catch {
+    return 'Could not reach the download service.';
+  }
+}

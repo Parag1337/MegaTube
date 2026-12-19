@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
 import { BookmarkIcon, DownloadIcon } from '@/components/icons';
-import { startDownload } from '@/components/downloadClient';
+import { startDownload, startVinovoDownload } from '@/components/downloadClient';
 import { useSessionState } from '@/components/useSession';
 import { VideoRenameDialog } from '@/components/VideoRenameDialog';
 import { VideoDeleteDialog } from '@/components/VideoDeleteDialog';
@@ -23,6 +23,7 @@ export function VideoActions({
   megaFilename = '',
   title = '',
   canManage = false,
+  vinovoOnly = false,
 }: {
   videoId: number;
   /** Current MEGA filename (rename dialog initial value). */
@@ -31,6 +32,8 @@ export function VideoActions({
   title?: string;
   /** Owner-only Rename/Delete actions (API enforces ownership regardless). */
   canManage?: boolean;
+  /** VINOVO-only import (no MEGA original): download resolves via VINOVO. */
+  vinovoOnly?: boolean;
 }) {
   const router = useRouter();
   // Phase 3C: reuse the shell session instead of probing membership for
@@ -105,6 +108,11 @@ export function VideoActions({
     setDownloading(true);
     setError('');
     try {
+      if (vinovoOnly) {
+        const err = await startVinovoDownload(videoId);
+        if (err) setError(err);
+        return;
+      }
       const result = await startDownload(videoId, {
         onJobUpdate: (job) => {
           if (job.status === 'failed') {

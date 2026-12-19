@@ -12,11 +12,10 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { THEME_STORAGE_KEY as STORAGE_KEY } from '@/lib/theme';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
-
-const STORAGE_KEY = 'megatube.theme';
 
 const ThemeContext = createContext<{
   theme: ThemeChoice;
@@ -89,9 +88,3 @@ export function useTheme() {
   return useContext(ThemeContext);
 }
 
-/**
- * Inline pre-paint script (rendered via dangerouslySetInnerHTML in the root
- * layout): sets `document.documentElement.dataset.theme` from the stored
- * preference before first paint, so the correct theme applies with no flash.
- */
-export const themeInitScript = `(function(){try{var s=localStorage.getItem('${STORAGE_KEY}');var t=s==='light'||s==='dark'?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;

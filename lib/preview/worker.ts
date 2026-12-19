@@ -135,13 +135,15 @@ interface WorkerVideoRow {
     status: string;
     encryptedSession: string;
   } | null;
+  ownerUserId: string | null;
+  vinovoMapping: { status: string; vinovoFilecode: string | null } | null;
 }
 
 type LoadJobVideo = (videoId: number) => Promise<WorkerVideoRow | null>;
 
 async function loadJobVideo(videoId: number): Promise<WorkerVideoRow | null> {
   return prisma.video.findFirst({
-    where: { id: videoId, megaAccount: { isNot: null } },
+    where: { id: videoId },
     select: {
       id: true,
       megaNodeId: true,
@@ -150,7 +152,9 @@ async function loadJobVideo(videoId: number): Promise<WorkerVideoRow | null> {
       fileSize: true,
       duration: true,
       mp4Faststart: true,
+      ownerUserId: true,
       megaAccount: { select: { id: true, userId: true, status: true, encryptedSession: true } },
+      vinovoMapping: { select: { status: true, vinovoFilecode: true } },
     },
   });
 }
@@ -267,16 +271,33 @@ async function runJob(job: ClaimedJob, loadVideo: LoadJobVideo = loadJobVideo): 
 
   try {
     const video = await loadVideo(job.videoId);
-    if (!video || !video.megaAccount || !video.megaNodeId || !video.fileKeyEncrypted) {
-      await fail('source_unavailable', 'Video or its MEGA source is no longer playable.');
+    const vinovoFilecode =
+      video && !video.megaNodeId && video.vinovoMapping?.status === 'COMPLETED'
+        ? video.vinovoMapping.vinovoFilecode
+        : null;
+    if (!video) {
+      await fail('source_unavailable', 'Video or its source is no longer playable.');
       return;
     }
-    if (video.megaAccount.status === 'DISCONNECTED' || video.megaAccount.status === 'REAUTH_REQUIRED') {
-      await fail('source_unavailable', 'MEGA account is disconnected or needs to be reconnected.');
+    if (!vinovoFilecode) {
+      if (!video.megaAccount || !video.megaNodeId || !video.fileKeyEncrypted) {
+        await fail('source_unavailable', 'Video or its MEGA source is no longer playable.');
+        return;
+      }
+      if (video.megaAccount.status === 'DISCONNECTED' || video.megaAccount.status === 'REAUTH_REQUIRED') {
+        await fail('source_unavailable', 'MEGA account is disconnected or needs to be reconnected.');
+        return;
+      }
+    } else if (!video.ownerUserId) {
+      await fail('source_unavailable', 'VINOVO-only video has no owner.');
       return;
     }
 
-    const currentFingerprint = sourceFingerprintFor(video);
+    const currentFingerprint = sourceFingerprintFor({
+      megaNodeId: video.megaNodeId,
+      fileSize: video.fileSize,
+      vinovoFilecode,
+    });
     const currentVersion = previewGenerationVersion();
     if (currentFingerprint !== job.sourceFingerprint || currentVersion !== job.generationVersion) {
       await fail('source_changed', 'Source changed while the job was queued; a newer job owns it.');
@@ -284,10 +305,14 @@ async function runJob(job: ClaimedJob, loadVideo: LoadJobVideo = loadJobVideo): 
     }
 
     const identity = {
-      megaNodeId: video.megaNodeId,
+      sourceId: video.megaNodeId ?? (vinovoFilecode ? `vinovo:${vinovoFilecode}` : ''),
       sourceSize: video.fileSize !== null ? Number(video.fileSize) : 0,
     };
-    if (identity.sourceSize > 0 && (await previewHoverArtifactValid(job.videoId, identity))) {
+    if (
+      identity.sourceId &&
+      (identity.sourceSize > 0 || vinovoFilecode) &&
+      (await previewHoverArtifactValid(job.videoId, identity))
+    ) {
       // Another worker/process published it while we were waiting for a slot.
       const sidecar = await import('./cache').then((m) => m.readSidecar(job.videoId));
       const metrics = sidecar?.metrics;

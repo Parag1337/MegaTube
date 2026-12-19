@@ -59,11 +59,14 @@ export async function register() {
     await import('./lib/preview/worker')
       .then((m) => m.startPreviewWorker())
       .catch(() => {});
-    // VINOVO migration worker: same guarded in-process pattern. Durable
-    // DB leases make claims safe across processes; starts paused per user
-    // until migration is explicitly started in Settings.
-    await import('./lib/vinovo/worker')
-      .then((m) => m.startVinovoWorker())
-      .catch(() => {});
+    // VINOVO migration worker: intentionally NOT started by the web app.
+    // MEGA->VINOVO migration/synchronization is postponed and owned by a
+    // separate external process (see lib/vinovo/worker.ts, still available
+    // for that process). Starting it here produced repeated
+    // "[vinovo] claim failed" spam from a migration-only loop the active
+    // app no longer needs. VINOVO-only features (connect account, import
+    // library, playback, download, rename, hide) run on-demand in request
+    // handlers with each user's own key. Set VINOVO_WORKER_DISABLED=0 and
+    // restore this block only if in-app migration is ever re-enabled.
   }
 }

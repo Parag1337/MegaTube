@@ -160,11 +160,24 @@ export function planMontage(
 
   const fractions =
     count === 1 ? [0.5] : Array.from({ length: count }, (_, i) => 0.1 + (0.8 * i) / (count - 1));
-  const minStart = Math.min(duration * 0.02, 1);
-  const maxStart = Math.max(0, duration - perScene - Math.min(0.3, duration * 0.02));
+  // Randomized sampling: jitter each nominal fraction by up to ±35% of the
+  // inter-scene gap so different videos (and regenerations) do not share
+  // identical sampling patterns, while scenes stay distributed and spaced.
+  const gap = count > 1 ? 0.8 / (count - 1) : 0.1;
+  const jittered = fractions.map(
+    (f) => f + (Math.random() - 0.5) * 2 * 0.35 * gap,
+  );
+  // Never sample the opening: scenes start after the first 10% on videos
+  // long enough for that to be meaningful; short videos keep the small
+  // absolute floor. Avoid the final 5%.
+  const minStart = duration >= 20 ? duration * 0.1 : Math.min(duration * 0.02, 1);
+  const maxStart = Math.max(
+    minStart,
+    Math.min(duration - perScene - Math.min(0.3, duration * 0.02), duration * 0.95 - perScene),
+  );
   const scenes: MontageScenePlan[] = [];
-  for (let i = 0; i < fractions.length; i++) {
-    const target = duration * fractions[i];
+  for (let i = 0; i < jittered.length; i++) {
+    const target = duration * jittered[i];
     let start = clamp(target, minStart, maxStart);
     // Never emit duplicate/near-identical scene starts.
     for (let guard = 0; guard < 6; guard++) {

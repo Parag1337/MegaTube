@@ -561,3 +561,49 @@ test('expired-lease recovery is counted separately and backs off exponentially',
   assert.equal(exhausted?.attempts, 1);
   assert.equal(jobs.autoRetryBlockedError(exhausted?.errorCode), true);
 });
+
+test('bulk scan includes VINOVO-only videos with vinovo source identity', async () => {
+  const v = await prisma.video.create({
+    data: {
+      ownerUserId: userId,
+      megaFilename: 'Vinovo Only Clip',
+      title: 'Vinovo Only Clip',
+      slug: `vinovo-only-${Date.now()}`,
+      fileSize: BigInt(2048),
+      mimeType: 'video/mp4',
+      duration: 300,
+    },
+  });
+  await prisma.vinovoMapping.create({
+    data: {
+      videoId: v.id,
+      userId,
+      megaAccountId: null,
+      megaNodeId: null,
+      megaFilename: 'Vinovo Only Clip',
+      sourceFingerprint: 'vinovo:codevin1',
+      title: 'Vinovo Only Clip',
+      status: 'COMPLETED',
+      vinovoFilecode: 'codevin1',
+      embedUrl: 'https://vinovo.to/e/codevin1',
+    },
+  });
+
+  const before = await prisma.previewGenerationJob.count({ where: { videoId: v.id } });
+  assert.equal(before, 0);
+  const result = await jobs.ensureMissingPreviewJobs({ userId });
+  assert.ok(result.enqueued >= 1, 'vinovo-only video enqueued');
+  const job = await prisma.previewGenerationJob.findFirstOrThrow({ where: { videoId: v.id } });
+  assert.equal(job.sourceFingerprint, 'vinovo:codevin1:2048');
+
+  const again = await jobs.ensureMissingPreviewJobs({ userId });
+  assert.ok(again.alreadyQueued >= 1);
+  assert.equal(
+    await prisma.previewGenerationJob.count({ where: { videoId: v.id } }),
+    1,
+    'no duplicate job on rescan',
+  );
+
+  const stats = await jobs.getPreviewLibraryStats(userId);
+  assert.ok(stats.totalVideos >= 6, 'stats eligibility includes the VINOVO-only video');
+});

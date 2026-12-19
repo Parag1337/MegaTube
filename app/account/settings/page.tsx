@@ -6,6 +6,7 @@ import { ManageAccountButton } from '@/components/ManageAccountButton';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import { UndownloadedSettings } from '@/components/UndownloadedSettings';
 import { VinovoSettings } from '@/components/VinovoSettings';
+import { PreviewManagement } from '@/components/PreviewManagement';
 import { canManagePreviews } from '@/lib/preview/admin';
 
 export const metadata: Metadata = { title: 'Settings' };
@@ -64,18 +65,15 @@ export default async function AccountSettingsPage() {
           <VinovoSettings />
         </section>
 
+        {showPreviewAdmin && (
+          <section aria-labelledby="preview-heading" className="mb-4">
+            <PreviewManagement />
+          </section>
+        )}
+
         <section aria-labelledby="tools-heading" className="mb-4">
           <h2 id="tools-heading" className="mb-3 text-[15px] font-semibold">Tools</h2>
           <div className="grid gap-3">
-            <Link
-              href="/account/tools/repair-thumbnails"
-              className="rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-border-light hover:bg-surface-raised sm:p-6"
-            >
-              <span className="block text-[15px] font-semibold">Repair Thumbnails</span>
-              <span className="mt-1 block text-[13px] text-muted">
-                Replace missing, black, or broken thumbnails with real video frames.
-              </span>
-            </Link>
             <Link
               href="/account/duplicates"
               className="rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-border-light hover:bg-surface-raised sm:p-6"

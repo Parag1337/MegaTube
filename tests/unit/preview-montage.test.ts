@@ -24,17 +24,30 @@ const CAPS = {
   maxHeightPortrait: 640,
 };
 
-test('planMontage: five scenes span roughly 10%–90% of a 20-minute video', () => {
+test('planMontage: five randomized scenes span 10%–95% of a 20-minute video', () => {
   const plan = planMontage(1200, 5, 1.2);
   assert.equal(plan.scenes.length, 5);
   const targets = plan.scenes.map((s) => s.targetSec);
-  assert.ok(targets[0] >= 100 && targets[0] <= 140, `first target ${targets[0]}`);
-  assert.ok(targets[4] >= 1060 && targets[4] <= 1100, `last target ${targets[4]}`);
+  // Randomized within ±35% of the inter-scene gap around the nominal
+  // 10/30/50/70/90% positions: first ∈ ~[36,204], last ∈ ~[996,1164].
+  assert.ok(targets[0] >= 30 && targets[0] <= 210, `first target ${targets[0]}`);
+  assert.ok(targets[4] >= 990 && targets[4] <= 1170, `last target ${targets[4]}`);
   for (let i = 1; i < targets.length; i++) {
     assert.ok(targets[i] > targets[i - 1], 'targets increase across the video');
   }
+  // Hard sampling constraints: never the opening 10%, never the final 5%.
+  for (const s of plan.scenes) {
+    assert.ok(s.startSec >= 120, `scene ${s.index} starts at/after 10% (${s.startSec})`);
+    assert.ok(s.startSec + s.durationSec <= 1140 + 0.001, `scene ${s.index} ends before 95%`);
+  }
   const total = plan.scenes.reduce((sum, s) => sum + s.durationSec, 0);
   assert.ok(total >= 5 && total <= 7, `montage length ${total}s`);
+});
+
+test('planMontage: sampling is randomized between generations, not fixed positions', () => {
+  const a = planMontage(1200, 5, 1.2).scenes.map((s) => s.targetSec);
+  const b = planMontage(1200, 5, 1.2).scenes.map((s) => s.targetSec);
+  assert.ok(a.some((t, i) => Math.abs(t - b[i]) > 0.001), 'two plans differ');
 });
 
 test('planMontage: no duplicate or near-identical scene starts', () => {

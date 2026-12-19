@@ -4,8 +4,8 @@
  * Facts pinned live against this server's ffmpeg 8.1.3 build (see design doc
  * §5 and the probe notes): there is NO libx264 — the only h264 ENCODER is
  * libopenh264, and the native h264/hevc/vc1/vvc DECODERS are disabled, so
- * h264 decode also goes through libopenh264 (noisy but working, exactly as
- * lib/thumbs/repair.ts already does). libopenh264 supports `rc_mode` +
+ * h264 decode also goes through libopenh264 (noisy but working).
+ * libopenh264 supports `rc_mode` +
  * `-b:v` (no crf), which is what the hover encode uses.
  *
  * Every invocation:

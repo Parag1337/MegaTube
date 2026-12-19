@@ -34,6 +34,8 @@ interface VideoCardProps {
   creator: { slug: string; name: string } | null;
   /** Owned private video - enables the Change Creator menu option. */
   isPrivate?: boolean;
+  /** Set only for VINOVO-only imports (owned, no MEGA original). */
+  ownerUserId?: string | null;
   /**
    * Home-feed source tag (recent/history/related/random/variety). Rendered
    * as a data attribute for tests/diagnostics only - never displayed.
@@ -81,6 +83,7 @@ export function VideoCard({
   duration,
   creator,
   isPrivate = false,
+  ownerUserId,
   feedSource,
   priority = false,
 }: VideoCardProps) {
@@ -417,6 +420,7 @@ export function VideoCard({
         videoId={id}
         creator={creator}
         isPrivate={isPrivate}
+        vinovoOnly={Boolean(ownerUserId)}
         megaFilename={megaFilename}
         title={title}
       />

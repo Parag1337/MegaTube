@@ -2,8 +2,13 @@
 
 /**
  * Delete confirmation dialog: nothing destructive happens before the user
- * presses Delete. Same overlay/dialog styling as the other video dialogs;
- * the confirm button uses the destructive treatment.
+ * confirms. Two clearly separated actions:
+ *  - "Remove from library" (default): hides the video in MegaTube only.
+ *    The MEGA original and the VINOVO copy are untouched.
+ *  - "Delete everywhere": explicit two-step confirmation; permanently
+ *    deletes the MEGA original (for MEGA-sourced videos) and removes the
+ *    MegaTube record. VINOVO offers no file-delete API, so a VINOVO copy
+ *    cannot be deleted through MegaTube - the dialog says so plainly.
  */
 
 import { useEffect, useState } from 'react';
@@ -24,6 +29,7 @@ export function VideoDeleteDialog({
   onDeleted,
 }: VideoDeleteDialogProps) {
   const [deleting, setDeleting] = useState(false);
+  const [confirmingEverywhere, setConfirmingEverywhere] = useState(false);
   const [error, setError] = useState('');
   const [prevOpen, setPrevOpen] = useState(open);
 
@@ -33,6 +39,7 @@ export function VideoDeleteDialog({
     if (open) {
       setError('');
       setDeleting(false);
+      setConfirmingEverywhere(false);
     }
   }
 
@@ -48,7 +55,28 @@ export function VideoDeleteDialog({
 
   if (!open) return null;
 
-  async function confirmDelete() {
+  /** Remove from the MegaTube library only; files on MEGA/VINOVO stay. */
+  async function removeFromLibrary() {
+    if (deleting) return;
+    setDeleting(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/videos/${videoId}/hide`, { method: 'POST' });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(data?.error || 'Could not remove the video from your library.');
+      }
+      onDeleted();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove the video from your library.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  /** Permanent: MEGA original (when tracked) + MegaTube record. */
+  async function confirmDeleteEverywhere() {
     if (deleting) return;
     setDeleting(true);
     setError('');
@@ -84,11 +112,20 @@ export function VideoDeleteDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="delete-video-title" className="text-lg font-bold tracking-tight text-destructive">
-          Delete video?
+          Remove this video?
         </h2>
         <p id="delete-video-desc" className="mt-2 text-sm leading-relaxed text-muted">
-          <span className="font-medium text-foreground">{videoTitle}</span> will be permanently
-          deleted from MEGA and removed from your library. This cannot be undone.
+          <span className="font-medium text-foreground">{videoTitle}</span>
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          <span className="font-medium text-foreground">Remove from library</span> hides it in
+          MegaTube only. Your files on MEGA and VINOVO are not touched.
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          <span className="font-medium text-foreground">Delete everywhere</span> permanently
+          deletes the MEGA original (when MegaTube tracks one) and removes the record here.
+          This cannot be undone. Note: VINOVO has no file-delete API, so a VINOVO copy cannot
+          be removed through MegaTube.
         </p>
 
         {error && (
@@ -100,7 +137,7 @@ export function VideoDeleteDialog({
           </p>
         )}
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -110,14 +147,35 @@ export function VideoDeleteDialog({
           >
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={() => void confirmDelete()}
-            disabled={deleting}
-            className="inline-flex h-10 items-center rounded-full bg-destructive px-5 text-sm font-medium text-white transition-colors hover:brightness-110 disabled:opacity-50"
-          >
-            {deleting ? 'Deleting…' : 'Delete'}
-          </button>
+          {confirmingEverywhere ? (
+            <button
+              type="button"
+              onClick={() => void confirmDeleteEverywhere()}
+              disabled={deleting}
+              className="inline-flex h-10 items-center rounded-full bg-destructive px-5 text-sm font-medium text-white transition-colors hover:brightness-110 disabled:opacity-50"
+            >
+              {deleting ? 'Deleting…' : 'Yes, delete everywhere'}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmingEverywhere(true)}
+                disabled={deleting}
+                className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+              >
+                Delete everywhere…
+              </button>
+              <button
+                type="button"
+                onClick={() => void removeFromLibrary()}
+                disabled={deleting}
+                className="inline-flex h-10 items-center rounded-full bg-destructive px-5 text-sm font-medium text-white transition-colors hover:brightness-110 disabled:opacity-50"
+              >
+                {deleting ? 'Removing…' : 'Remove from library'}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

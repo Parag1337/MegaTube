@@ -11,7 +11,6 @@ import {
   ChevronRightIcon,
   FilmIcon,
   HistoryIcon,
-  RefreshIcon,
   SparklesIcon,
 } from '@/components/icons';
 
@@ -81,12 +80,6 @@ export default async function AccountPage() {
             Tools
           </h2>
           <nav aria-label="Library tools">
-            <LibraryRow
-              href="/account/tools/repair-thumbnails"
-              icon={<RefreshIcon className="h-[20px] w-[20px]" />}
-              title="Repair thumbnails"
-              body="Replace missing or black thumbnails with real video frames"
-            />
             <LibraryRow
               href="/account/duplicates"
               icon={<FilmIcon className="h-[20px] w-[20px]" />}

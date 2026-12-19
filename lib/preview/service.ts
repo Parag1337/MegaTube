@@ -115,12 +115,31 @@ export interface PreviewVideoRow {
   duration: number | null;
   mp4Faststart: boolean | null;
   megaAccount: { id: number; userId: string; status: string; encryptedSession: string } | null;
+  /** Set for VINOVO-only videos (no MEGA original in MegaTube). */
+  ownerUserId?: string | null;
+  vinovoMapping?: { status: string; vinovoFilecode: string | null } | null;
+}
+
+/** VINOVO filecode when this row is a VINOVO-only video ready to source. */
+export function vinovoOnlyFilecode(video: PreviewVideoRow): string | null {
+  if (video.megaNodeId) return null;
+  const m = video.vinovoMapping;
+  return m && m.status === 'COMPLETED' && m.vinovoFilecode ? m.vinovoFilecode : null;
+}
+
+/** Uniform preview source identity (MEGA node id or `vinovo:<filecode>`). */
+export function previewRowSourceId(video: PreviewVideoRow): string | null {
+  if (video.megaNodeId) return video.megaNodeId;
+  const code = vinovoOnlyFilecode(video);
+  return code ? `vinovo:${code}` : null;
 }
 
 export interface PreviewServiceDeps {
   loadVideo: (userId: string, videoId: number) => Promise<PreviewVideoRow | null>;
   decryptFileKey: (enc: string) => Buffer;
   sourceDeps: PreviewSourceDeps;
+  /** VINOVO-only source acquisition (defaults to the real resolver). */
+  vinovoSourceDeps?: import('./vinovo-source').VinovoMontageSourceDeps;
   readWarmCache: (
     videoId: number,
     megaNodeId: string,
@@ -143,7 +162,7 @@ function defaultDeps(): PreviewServiceDeps {
   return {
     loadVideo: async (userId, videoId) =>
       prisma.video.findFirst({
-        where: { id: videoId, megaAccountId: { not: null } },
+        where: { id: videoId },
         select: {
           id: true,
           megaNodeId: true,
@@ -152,7 +171,9 @@ function defaultDeps(): PreviewServiceDeps {
           fileSize: true,
           duration: true,
           mp4Faststart: true,
+          ownerUserId: true,
           megaAccount: { select: { id: true, userId: true, status: true, encryptedSession: true } },
+          vinovoMapping: { select: { status: true, vinovoFilecode: true } },
         },
       }),
     decryptFileKey: decryptSecret,
@@ -196,7 +217,15 @@ async function authorize(
   if (!rawUserId) return { response: jsonError(401, 'Not authenticated.') };
   if (!Number.isInteger(videoId) || videoId <= 0) return { response: jsonError(400, 'Invalid video id.') };
   const video = await deps.loadVideo(rawUserId, videoId);
-  if (!video || !video.megaAccount || video.megaAccount.userId !== rawUserId) {
+  if (!video) {
+    return { response: jsonError(404, 'Video not found.') };
+  }
+  // VINOVO-only videos: owned via ownerUserId with a verified VINOVO copy.
+  const vinovoFilecode = vinovoOnlyFilecode(video);
+  if (vinovoFilecode && video.ownerUserId === rawUserId) {
+    return { video };
+  }
+  if (!video.megaAccount || video.megaAccount.userId !== rawUserId) {
     return { response: jsonError(404, 'Video not found.') };
   }
   if (video.megaAccount.status === MEGA_ACCOUNT_STATUSES.DISCONNECTED) {
@@ -210,7 +239,7 @@ async function authorize(
 
 /** Identity with the documented wildcard: unknown source size ⇒ node-only. */
 function sidecarMatchesRow(sidecar: PreviewSidecar, video: PreviewVideoRow): boolean {
-  if (sidecar.megaNodeId !== video.megaNodeId) return false;
+  if (sidecar.megaNodeId !== previewRowSourceId(video)) return false;
   if (video.fileSize === null) return true;
   return sidecar.sourceSize === Number(video.fileSize);
 }
@@ -455,6 +484,12 @@ function classifyGenerationError(input: unknown): {
   if (text.includes('ciphertext fetch failed') || text.includes('ciphertext fetch truncated') || text.includes('source unavailable')) {
     return { code: 'download_failed', retryable: true, unsupported: false };
   }
+  if (text.includes('vinovo account is not connected')) {
+    return { code: 'source_unavailable', retryable: false, unsupported: false };
+  }
+  if (text.includes('vinovo')) {
+    return { code: 'download_failed', retryable: true, unsupported: false };
+  }
   if (text.includes('output too large')) return { code: 'output_too_large', retryable: true, unsupported: false };
   if (text.includes('output') || text.includes('probe failed')) {
     return { code: 'output_invalid', retryable: true, unsupported: false };
@@ -475,7 +510,7 @@ async function writeFailedSidecar(
   const next: PreviewSidecar = {
     version: 2,
     videoId: video.id,
-    megaNodeId: video.megaNodeId as string,
+    megaNodeId: previewRowSourceId(video) ?? '',
     sourceSize: video.fileSize !== null ? Number(video.fileSize) : previous?.sourceSize ?? 1,
     durationSeconds: video.duration ?? previous?.durationSeconds ?? null,
     status: 'failed',
@@ -553,19 +588,26 @@ export async function generateHoverForWorker(
       }
     }
 
-    const owned = ownedVideoOf(video);
-    if (!owned.megaNodeId || !video.fileKeyEncrypted) {
+    const vinovoFilecode = vinovoOnlyFilecode(video);
+    const sourceId = previewRowSourceId(video);
+    const owned = vinovoFilecode ? null : ownedVideoOf(video);
+    if (!vinovoFilecode && (!owned?.megaNodeId || !video.fileKeyEncrypted)) {
       return { ok: false, detail: 'source is not playable', errorCode: 'source_unavailable', retryable: false };
     }
-    const fileKey = deps.decryptFileKey(video.fileKeyEncrypted);
+    if (vinovoFilecode && !video.ownerUserId) {
+      return { ok: false, detail: 'source is not playable', errorCode: 'source_unavailable', retryable: false };
+    }
+    const fileKey = owned && video.fileKeyEncrypted ? deps.decryptFileKey(video.fileKeyEncrypted) : null;
     const cfg = previewGenerationConfig();
     const acquireStarted = deps.now();
 
     // A database duration is trusted; otherwise resolve one from bounded
     // metadata (warm-cache ffprobe / MP4 mvhd) before planning. TS sources
-    // without metadata keep the honest byte-fraction ladder.
+    // without metadata keep the honest byte-fraction ladder. VINOVO-only
+    // sources rely on the duration recorded at import; without it there is
+    // no honest timeline to sample.
     let durationProbe: SourceDurationProbe | null = null;
-    if (!(video.duration !== null && video.duration > 0)) {
+    if (!vinovoFilecode && !(video.duration !== null && video.duration > 0) && owned && fileKey) {
       opts?.onStage?.('probing-duration');
       durationProbe = await probeMontageSourceDuration(
         owned,
@@ -578,32 +620,52 @@ export async function generateHoverForWorker(
     const planDuration =
       durationProbe?.durationSec ??
       (video.duration !== null && video.duration > 0 ? video.duration : null);
+    if (vinovoFilecode && planDuration === null) {
+      return {
+        ok: false,
+        detail: 'VINOVO source duration unknown',
+        errorCode: 'source_unavailable',
+        retryable: true,
+      };
+    }
     const plan = planMontage(planDuration, cfg.sceneCount, cfg.sceneSeconds);
     if (plan.scenes.length === 0) {
       return { ok: false, detail: 'no usable scenes', errorCode: 'output_invalid', retryable: false };
     }
 
+    const sceneRequests = plan.scenes.map((scene): MontageSceneRequest => ({
+      index: scene.index,
+      startSec: scene.startSec,
+      durationSec: scene.durationSec,
+      fraction: scene.fraction,
+      estimated: scene.estimated,
+    }));
     opts?.onStage?.('acquiring');
     let source: Awaited<ReturnType<typeof resolveMontageSources>>;
     try {
-      source = await resolveMontageSources(
-        owned,
-        plan.scenes.map((scene): MontageSceneRequest => ({
-          index: scene.index,
-          startSec: scene.startSec,
-          durationSec: scene.durationSec,
-          fraction: scene.fraction,
-          estimated: scene.estimated,
-        })),
-        workDir,
-        fileKey,
-        deps.sourceDeps,
-        {
-          durationSec: planDuration,
-          prefetchedTransferBytes: durationProbe?.transferBytes ?? 0,
-          signal: opts?.signal,
-        },
-      );
+      if (vinovoFilecode && video.ownerUserId) {
+        const { resolveVinovoMontageSources } = await import('./vinovo-source');
+        source = await resolveVinovoMontageSources(
+          { userId: video.ownerUserId, filecode: vinovoFilecode, durationSec: planDuration as number },
+          sceneRequests,
+          workDir,
+          { timeoutMs, signal: opts?.signal },
+          deps.vinovoSourceDeps,
+        );
+      } else {
+        source = await resolveMontageSources(
+          owned as NonNullable<typeof owned>,
+          sceneRequests,
+          workDir,
+          fileKey as Buffer,
+          deps.sourceDeps,
+          {
+            durationSec: planDuration,
+            prefetchedTransferBytes: durationProbe?.transferBytes ?? 0,
+            signal: opts?.signal,
+          },
+        );
+      }
     } catch (err) {
       const cls = classifyGenerationError(err);
       return {
@@ -864,8 +926,10 @@ export async function generateHoverForWorker(
     const next: PreviewSidecar = {
       version: 2,
       videoId,
-      megaNodeId: owned.megaNodeId,
-      sourceSize: owned.fileSize ?? sidecar?.sourceSize ?? 1,
+      // Stored source identity: MEGA node id, or `vinovo:<filecode>`.
+      megaNodeId: sourceId ?? owned?.megaNodeId ?? '',
+      sourceSize:
+        owned?.fileSize ?? (video.fileSize !== null ? Number(video.fileSize) : null) ?? sidecar?.sourceSize ?? 1,
       durationSeconds: sourceDuration,
       status: 'ready',
       hover: {
@@ -1259,6 +1323,7 @@ export async function handlePreviewMeta(
       const fingerprint = sourceFingerprintFor({
         megaNodeId: video.megaNodeId,
         fileSize: video.fileSize,
+        vinovoFilecode: vinovoOnlyFilecode(video),
       });
       const ensure = deps.ensureJob ?? ((id, fp, priority, opts) => ensurePreviewJob({
         videoId: id,

@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DotsIcon } from '@/components/icons';
-import { startDownload } from '@/components/downloadClient';
+import { startDownload, startVinovoDownload } from '@/components/downloadClient';
 import { useSessionState } from '@/components/useSession';
 import { VideoRenameDialog } from '@/components/VideoRenameDialog';
 import { VideoDeleteDialog } from '@/components/VideoDeleteDialog';
@@ -26,6 +26,8 @@ interface VideoCardMenuProps {
   creator: { slug: string; name: string } | null;
   /** True for owned private videos - gates the Rename/Delete options. */
   isPrivate?: boolean;
+  /** VINOVO-only import (no MEGA original): download resolves via VINOVO. */
+  vinovoOnly?: boolean;
   /** Current MEGA filename (rename dialog initial value). */
   megaFilename?: string;
   /** Display title (delete confirmation + fallback filename). */
@@ -68,6 +70,7 @@ function isOnShufflePage(): boolean {
 export function VideoCardMenu({
   videoId,
   isPrivate = false,
+  vinovoOnly = false,
   megaFilename = '',
   title = '',
 }: VideoCardMenuProps) {
@@ -171,6 +174,12 @@ export function VideoCardMenu({
     setDownloading(true);
     setError('');
     try {
+      if (vinovoOnly) {
+        const err = await startVinovoDownload(videoId);
+        if (err) setError(err);
+        else setOpen(false);
+        return;
+      }
       const result = await startDownload(videoId, {
         onJobUpdate: (job) => {
           if (job.status === 'failed') {

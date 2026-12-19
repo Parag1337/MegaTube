@@ -15,7 +15,12 @@
  */
 
 import { prisma } from './db';
-import { ensureCreatorForUser, normalizeCreatorName, parseVideoMetadata } from './titles';
+import {
+  ensureCreatorForUser,
+  normalizeCreatorName,
+  parseVideoMetadataWithKnownCreators,
+  titleFromFilename,
+} from './titles';
 import { MEGA_ACCOUNT_STATUSES } from './megaAccounts';
 
 /** Display name of the fallback grouping for videos without a creator. */
@@ -84,14 +89,25 @@ export async function reconcileCreatorsForUser(
 
   const videos = await prisma.video.findMany({
     where: {
-      megaAccount: {
-        userId,
-        status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
-      },
+      OR: [
+        {
+          megaAccount: {
+            userId,
+            status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
+          },
+        },
+        { ownerUserId: userId },
+      ],
     },
-    select: { id: true, megaFilename: true, creatorId: true, creatorAssignment: true },
+    select: { id: true, megaFilename: true, title: true, creatorId: true, creatorAssignment: true },
     orderBy: { id: 'asc' },
   });
+
+  // Established creator metadata for the plain-underscore convention
+  // ("Domina_Elara_Title..."): the user's existing Creator names.
+  const knownCreators = (
+    await prisma.creator.findMany({ where: { userId }, select: { name: true } })
+  ).map((c) => c.name);
 
   const cache = new Map<string, number>();
   const result: ReconcileCreatorsResult = {
@@ -107,13 +123,30 @@ export async function reconcileCreatorsForUser(
       result.manualSkipped++;
       continue;
     }
-    const parsed = parseVideoMetadata(v.megaFilename);
+    const parsed = parseVideoMetadataWithKnownCreators(v.megaFilename, knownCreators);
     const { creatorId, assignment } = await resolveCreatorIdForParsed(userId, parsed.creator, cache);
-    if (creatorId !== v.creatorId || v.creatorAssignment !== assignment) {
+    // Title repair: only when the stored title is still filename-derived
+    // (never clobber a user-chosen display title). Filename-derived covers
+    // BOTH the cleaned form ("Domina Elara Full Sissy") and the raw stored
+    // form from early VINOVO imports ("Domina_Elara_Full_Sissy", with the
+    // creator prefix and underscores intact).
+    const rawStem = v.megaFilename.replace(/\.[^.]+$/, '');
+    const cleanedStoredTitle = v.title.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+    const titleFixable =
+      (v.title === titleFromFilename(v.megaFilename) ||
+        v.title === rawStem ||
+        v.title === v.megaFilename ||
+        cleanedStoredTitle === parsed.title) &&
+      parsed.title !== v.title;
+    if (creatorId !== v.creatorId || v.creatorAssignment !== assignment || titleFixable) {
       if (!dryRun) {
         await prisma.video.update({
           where: { id: v.id },
-          data: { creatorId, creatorAssignment: assignment },
+          data: {
+            creatorId,
+            creatorAssignment: assignment,
+            ...(titleFixable ? { title: parsed.title } : {}),
+          },
         });
       }
       result.updated++;

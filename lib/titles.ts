@@ -92,7 +92,7 @@ export function parseVideoMetadata(filename: string): ParsedVideoMetadata {
   const spaced = stem.indexOf(' - ');
   if (spaced > 0) {
     const rawCreator = stem.slice(0, spaced).replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
-    const title = stem.slice(spaced + 3).replace(/\s+/g, ' ').trim();
+    const title = stem.slice(spaced + 3).replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
     if (title) {
       const creator = stripWatchPrefix(rawCreator);
       if (creator) return { creator, title };
@@ -116,6 +116,77 @@ export function parseVideoMetadata(filename: string): ParsedVideoMetadata {
 
   // 3) No creator pattern: keep the filename-derived title, invent nothing.
   return { creator: null, title: titleFromFilename(filename) };
+}
+
+function creatorWords(name: string): string[] {
+  return name
+    .replace(/_+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .split(' ')
+    .filter(Boolean);
+}
+
+/**
+ * Extended parse for provider filenames without any delimiter, e.g.
+ * "Domina_Elara_Good_Boy_Training_Challenge.mp4".
+ *
+ * First tries the established conventions ({@link parseVideoMetadata}).
+ * When those find no creator, it matches the longest KNOWN creator name
+ * (from the user's existing Creator rows — established metadata, never a
+ * guess) as a whole-word prefix of the de-underscored filename. The
+ * remainder becomes the title. When nothing matches reliably, creator
+ * stays null and the title is simply the cleaned filename: filenames are
+ * never split arbitrarily.
+ */
+export function parseVideoMetadataWithKnownCreators(
+  filename: string,
+  knownCreators: readonly string[],
+): ParsedVideoMetadata {
+  const base = parseVideoMetadata(filename);
+  if (base.creator) return base;
+
+  const cleaned = cleanMegaFilename(filename);
+  const stem = cleaned.replace(/\.[^.]+$/, '');
+  // Leading download-source "Watch " prefix (spaced form survives
+  // cleanMegaFilename, which only strips the underscore form).
+  const deWatched = stem.replace(/^watch\s+/i, '');
+  const words = deWatched.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (words.length < 2) return base;
+  const lowerWords = words.map((w) => w.toLowerCase());
+
+  let best: { name: string; tokenCount: number } | null = null;
+  for (const rawName of knownCreators) {
+    const name = rawName.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!name || name.toLowerCase() === 'unknown creator') continue;
+    const cw = creatorWords(name);
+    if (cw.length === 0 || cw.length >= words.length) continue;
+    let matches = true;
+    for (let i = 0; i < cw.length; i++) {
+      if (lowerWords[i] !== cw[i]) {
+        matches = false;
+        break;
+      }
+    }
+    if (matches && (!best || cw.length > best.tokenCount)) {
+      best = { name, tokenCount: cw.length };
+    }
+  }
+  if (!best) return base;
+  // Remainder may start with a stray separator ("Creator_–_Title" leaves
+  // "– Title" after the creator words) — strip separator-only lead-ins.
+  const title = words
+    .slice(best.tokenCount)
+    .join(' ')
+    .replace(/^[-–—\s_]+/, '')
+    .trim();
+  // Degenerate remainders ("..._h") are not reliable titles: never split.
+  if (title.length < 3) return base;
+  return {
+    creator: best.name,
+    title,
+  };
 }
 
 /** Slugify any string (lowercase, kebab-case, ASCII-only). */

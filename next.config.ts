@@ -1,4 +1,11 @@
 import type { NextConfig } from "next";
+import { networkInterfaces } from "node:os";
+
+const localIPv4Origins = Object.values(networkInterfaces()).flatMap((addresses) =>
+  (addresses ?? [])
+    .filter((entry) => entry.family === "IPv4" && !entry.internal)
+    .map((entry) => entry.address),
+);
 
 const nextConfig: NextConfig = {
   // Perf investigation: allows a second dev server (separate distDir) so
@@ -15,7 +22,16 @@ const nextConfig: NextConfig = {
    *
    * This has no effect in production builds.
    */
-  allowedDevOrigins: ["100.84.178.89", "10.93.67.15", "10.80.38.164", "fedora", "127.0.0.1"],
+  allowedDevOrigins: [...new Set([
+    "100.84.178.89",
+    "100.83.202.21",
+    "10.83.202.21",
+    "10.93.67.15",
+    "10.80.38.164",
+    "fedora",
+    "127.0.0.1",
+    ...localIPv4Origins,
+  ])],
 };
 
 export default nextConfig;

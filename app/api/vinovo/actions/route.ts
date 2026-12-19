@@ -4,9 +4,12 @@ import { listAccountsWithSessionsForUser } from '@/lib/megaAccounts';
 import { enqueueSync } from '@/lib/sync/queue';
 import {
   getVinovoDashboard,
+  importVinovoFilesForUser,
   retryFailedUploads,
   scanMappingsForUser,
   setMigrationPaused,
+  synchronizeNow,
+  verifyCompletedMappings,
 } from '@/lib/vinovo/service';
 
 /**
@@ -21,7 +24,10 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ACTIONS = new Set(['scan', 'start', 'pause', 'resume', 'retry']);
+const ACTIONS = new Set(['scan', 'start', 'pause', 'resume', 'retry', 'verify', 'synchronize', 'import']);
+
+// The route handler can run longer for verification/sync requests.
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
@@ -47,6 +53,14 @@ export async function POST(request: Request) {
       await setMigrationPaused(user.id, true);
     } else if (action === 'retry') {
       await retryFailedUploads(user.id);
+    } else if (action === 'verify') {
+      await verifyCompletedMappings(user.id, 5000, undefined, { force: true });
+    } else if (action === 'synchronize') {
+      await synchronizeNow(user.id);
+    } else if (action === 'import') {
+      // Re-import this user's own VINOVO library (per-user key). This is
+      // VINOVO->MegaTube discovery only; no MEGA migration/sync is involved.
+      await importVinovoFilesForUser(user.id);
     }
 
     const snapshot = await getVinovoDashboard(user.id);

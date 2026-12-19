@@ -672,11 +672,6 @@ export type MegaAccountSumOrderByAggregateInput = {
   videoCount?: Prisma.SortOrder
 }
 
-export type MegaAccountScalarRelationFilter = {
-  is?: Prisma.MegaAccountWhereInput
-  isNot?: Prisma.MegaAccountWhereInput
-}
-
 export type MegaAccountCreateNestedOneWithoutVideosInput = {
   create?: Prisma.XOR<Prisma.MegaAccountCreateWithoutVideosInput, Prisma.MegaAccountUncheckedCreateWithoutVideosInput>
   connectOrCreate?: Prisma.MegaAccountCreateOrConnectWithoutVideosInput
@@ -741,10 +736,12 @@ export type MegaAccountCreateNestedOneWithoutVinovoMappingsInput = {
   connect?: Prisma.MegaAccountWhereUniqueInput
 }
 
-export type MegaAccountUpdateOneRequiredWithoutVinovoMappingsNestedInput = {
+export type MegaAccountUpdateOneWithoutVinovoMappingsNestedInput = {
   create?: Prisma.XOR<Prisma.MegaAccountCreateWithoutVinovoMappingsInput, Prisma.MegaAccountUncheckedCreateWithoutVinovoMappingsInput>
   connectOrCreate?: Prisma.MegaAccountCreateOrConnectWithoutVinovoMappingsInput
   upsert?: Prisma.MegaAccountUpsertWithoutVinovoMappingsInput
+  disconnect?: Prisma.MegaAccountWhereInput | boolean
+  delete?: Prisma.MegaAccountWhereInput | boolean
   connect?: Prisma.MegaAccountWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.MegaAccountUpdateToOneWithWhereWithoutVinovoMappingsInput, Prisma.MegaAccountUpdateWithoutVinovoMappingsInput>, Prisma.MegaAccountUncheckedUpdateWithoutVinovoMappingsInput>
 }

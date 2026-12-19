@@ -80,17 +80,30 @@ export async function deleteVideo(
   // Ownership-scoped lookup: missing, public, or another user's video all
   // resolve to null (callers answer 404 without leaking existence).
   const video = await prisma.video.findFirst({
-    where: { id: videoId, megaAccount: { userId } },
+    where: { id: videoId, OR: [{ megaAccount: { userId } }, { ownerUserId: userId }] },
     select: {
       id: true,
       megaNodeId: true,
       megaAccountId: true,
+      ownerUserId: true,
       megaAccount: {
         select: { id: true, userId: true, encryptedSession: true, status: true },
       },
     },
   });
-  if (!video || !video.megaAccount) throw new DeleteVideoError(404, 'Video not found.');
+  if (!video) throw new DeleteVideoError(404, 'Video not found.');
+
+  // VINOVO-only video (no MEGA original in MegaTube): there is no MEGA node
+  // to delete. Remove the MegaTube record (cascades its VINOVO mapping);
+  // the remote VINOVO file is untouched - VINOVO offers no file-delete API.
+  if (!video.megaAccount && video.ownerUserId === userId) {
+    removeLocalThumbnails(video.id);
+    await prisma.video.delete({ where: { id: video.id } });
+    const { invalidateHomeFeed } = await import('./feedCache');
+    invalidateHomeFeed(userId);
+    return { id: video.id, nodeId: '', alreadyGone: false, syncQueued: false };
+  }
+  if (!video.megaAccount) throw new DeleteVideoError(404, 'Video not found.');
   const account = video.megaAccount;
 
   const nodeId = video.megaNodeId;

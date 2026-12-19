@@ -81,6 +81,26 @@ export function vinovoErrorMessage(err: unknown, fallback = 'VINOVO request fail
   return sanitizeVinovoText(fallback, fallback);
 }
 
+/**
+ * Safe, loggable error code for any failure: our VinovoError.code, or the
+ * Prisma/Postgres code (e.g. "P2021", "42P01") when present. Codes never
+ * contain credentials or URLs, unlike raw messages from lower layers.
+ */
+export function vinovoErrorCode(err: unknown): string {
+  if (err instanceof VinovoError) return err.code;
+  if (err && typeof err === 'object') {
+    const code = (err as { code?: unknown }).code;
+    // Prisma meta may carry the driver SQLSTATE instead of a top-level code.
+    const metaCode = (err as { meta?: { code?: unknown } }).meta?.code;
+    for (const candidate of [code, metaCode]) {
+      if (typeof candidate === 'string' && /^[A-Za-z0-9_]{2,12}$/.test(candidate)) return candidate;
+    }
+    const name = (err as { name?: unknown }).name;
+    if (typeof name === 'string' && /^[A-Za-z0-9_]{2,40}$/.test(name)) return name;
+  }
+  return 'unknown';
+}
+
 /** True only for failures that are safe to retry automatically. */
 export function isRetryableVinovoError(err: unknown): boolean {
   if (err instanceof VinovoError) return err.retryable;

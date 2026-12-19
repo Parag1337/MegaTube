@@ -2,8 +2,10 @@ import { ClerkProvider } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { AppShell } from '@/components/AppShell';
-import { ThemeProvider, themeInitScript } from '@/components/ThemeProvider';
+import { ThemeProvider } from '@/components/ThemeProvider';
+import { InlineScript } from '@/components/InlineScript';
 import { SITE_NAME } from '@/lib/config';
+import { themeInitScript } from '@/lib/theme';
 import { getCurrentUser } from '@/lib/auth';
 import './globals.css';
 
@@ -41,7 +43,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <head>
         {/* Apply the stored theme before first paint (no flash). */}
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <InlineScript html={themeInitScript} />
       </head>
       <body className="min-h-full bg-background text-foreground">
         {/* afterSignOutUrl: Clerk sign-outs land on /sign-out, which also

@@ -29,7 +29,9 @@ export default async function VideoPage({ params }: VideoPageProps) {
   const [video, user] = await Promise.all([getVideoBySlug(slug), getCurrentUser()]);
   if (!video) notFound();
   if (video.isPrivate) {
-    if (!user || !video.account || video.account.userId !== user.id) {
+    const ownedViaMega = Boolean(user && video.account && video.account.userId === user.id);
+    const ownedViaVinovo = Boolean(user && video.ownerUserId && video.ownerUserId === user.id);
+    if (!user || (!ownedViaMega && !ownedViaVinovo)) {
       notFound();
     }
   }
@@ -161,6 +163,9 @@ export default async function VideoPage({ params }: VideoPageProps) {
   const sizeLabel = formatBytes(video.fileSize);
   const metaBits = [durationLabel, sizeLabel, video.mimeType].filter(Boolean) as string[];
   const canManageCreator = isPrivate && user && video.account && video.account.userId === user.id;
+  const canManage = Boolean(
+    isPrivate && user && ((video.account && video.account.userId === user.id) || video.ownerUserId === user.id),
+  );
 
   return (
     <div className="px-4 py-5 md:px-6">
@@ -266,7 +271,8 @@ export default async function VideoPage({ params }: VideoPageProps) {
                 videoId={video.id}
                 megaFilename={video.megaFilename}
                 title={video.title}
-                canManage={Boolean(canManageCreator)}
+                canManage={canManage}
+                vinovoOnly={Boolean(video.ownerUserId && !video.account)}
               />
             )}
 

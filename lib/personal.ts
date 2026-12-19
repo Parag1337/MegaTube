@@ -26,6 +26,7 @@ const videoSelect = {
   title: true,
   megaUrl: true,
   megaFilename: true,
+  ownerUserId: true,
   thumbnail: true,
   thumbnailAvailable: true,
   fileSize: true,
@@ -55,7 +56,8 @@ async function findVisibleVideo(userId: string, videoId: number): Promise<{ id: 
             status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
           },
         },
-        { megaAccountId: null },
+        { ownerUserId: userId },
+        { megaAccountId: null, ownerUserId: null },
       ],
     },
     select: { id: true },
@@ -340,11 +342,16 @@ export async function listNewVideosForUser(
 ): Promise<PageResult<SerializedVideo>> {
   const { safePage, perPage, skip } = pageWindow(page);
   const where = {
-    megaAccount: {
-      userId,
-      status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
-      ...(accountId ? { id: accountId } : {}),
-    },
+    OR: [
+      {
+        megaAccount: {
+          userId,
+          status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
+          ...(accountId ? { id: accountId } : {}),
+        },
+      },
+      ...(accountId ? [] : [{ ownerUserId: userId }]),
+    ],
     // VINOVO playback architecture: the Home feed's newest pool only
     // surfaces videos with a verified VINOVO copy. MEGA originals stay
     // in the DB (source/backup) but are not playable until mirrored.

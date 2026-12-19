@@ -31,6 +31,7 @@ const videoSelect = {
   title: true,
   megaUrl: true,
   megaFilename: true,
+  ownerUserId: true,
   thumbnail: true,
   thumbnailAvailable: true,
   fileSize: true,
@@ -55,7 +56,8 @@ function userLibraryScope(userId: string) {
           status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
         },
       },
-      { megaAccountId: null },
+      { ownerUserId: userId },
+      { megaAccountId: null, ownerUserId: null },
     ],
   };
 }

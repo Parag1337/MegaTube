@@ -27,6 +27,41 @@ import {
   playbackOrPublicVideoFilter,
   playbackReadyVideoFilter,
 } from './vinovo/playback';
+import { titleFromFilename } from './titles';
+import { isAllowedVinovoImageUrl } from './vinovo/url';
+
+/** Display-only cleanup: underscores become spaces, whitespace normalized. */
+function cleanDisplayName(value: string): string {
+  return value.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Display title cleanup (stored title/filename are never modified):
+ * de-underscore, and — only when the stored title is still filename-derived
+ * (raw stem or cleaned-filename form) — strip a leading creator-name prefix
+ * so the creator is not repeated in the title (it is shown separately).
+ */
+function cleanDisplayTitle(
+  title: string,
+  megaFilename: string,
+  creatorName: string | null,
+): string {
+  const cleaned = cleanDisplayName(title);
+  if (!creatorName) return cleaned;
+  const rawStem = megaFilename.replace(/\.[^.]+$/, '');
+  const filenameDerived =
+    title === titleFromFilename(megaFilename) || title === rawStem || title === megaFilename;
+  if (!filenameDerived) return cleaned;
+  const creatorWords = cleanDisplayName(creatorName).toLowerCase().split(' ').filter(Boolean);
+  const titleWords = cleaned.split(' ').filter(Boolean);
+  if (creatorWords.length === 0 || titleWords.length <= creatorWords.length) return cleaned;
+  const prefixMatches = creatorWords.every(
+    (w, i) => titleWords[i]?.toLowerCase() === w,
+  );
+  if (!prefixMatches) return cleaned;
+  const rest = titleWords.slice(creatorWords.length).join(' ').replace(/^[-–—\s]+/, '').trim();
+  return rest.length >= 3 ? rest : cleaned;
+}
 
 export { SearchSyntaxError };
 
@@ -53,6 +88,7 @@ const videoSelect = {
   title: true,
   megaUrl: true,
   megaFilename: true,
+  ownerUserId: true,
   thumbnail: true,
   thumbnailAvailable: true,
   fileSize: true,
@@ -70,7 +106,7 @@ const videoSelect = {
 } as const;
 
 /** Public-scope predicate: only the shared catalog, never private videos. */
-const PUBLIC_SCOPE = { megaAccountId: null } as const;
+const PUBLIC_SCOPE = { megaAccountId: null, ownerUserId: null } as const;
 
 /**
  * Visibility scope shared by search and the #random command: every video
@@ -82,6 +118,7 @@ function libraryScope(userId?: string) {
     ? {
         OR: [
           { megaAccount: { userId, status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED } } },
+          { ownerUserId: userId },
           PUBLIC_SCOPE,
         ],
       }
@@ -166,8 +203,8 @@ export async function listRandomVideos(
   // accounts plus the public catalog. Truthiness mirrors libraryScope -
   // an empty userId sees exactly the public catalog.
   const scope = userId
-    ? Prisma.sql`(v."megaAccountId" IS NULL OR v."megaAccountId" IN (SELECT "id" FROM "MegaAccount" WHERE "userId" = ${userId} AND "status" <> ${MEGA_ACCOUNT_STATUSES.DISCONNECTED}))`
-    : Prisma.sql`v."megaAccountId" IS NULL`;
+    ? Prisma.sql`((v."megaAccountId" IS NULL AND v."ownerUserId" IS NULL) OR v."ownerUserId" = ${userId} OR v."megaAccountId" IN (SELECT "id" FROM "MegaAccount" WHERE "userId" = ${userId} AND "status" <> ${MEGA_ACCOUNT_STATUSES.DISCONNECTED}))`
+    : Prisma.sql`v."megaAccountId" IS NULL AND v."ownerUserId" IS NULL`;
 
   // COUNT and the ID page resolve in a single query via COUNT(*) OVER():
   // one round trip for both the total and the page's IDs.
@@ -243,11 +280,21 @@ export function serializeVideo(v: {
   creatorId: number | null;
   creator: CreatorRef | null;
   megaAccount: { id: number; userId: string; label: string; status: string } | null;
+  ownerUserId?: string | null;
 }) {
   return {
     ...v,
+    // VINOVO provider thumbnails are served via /api/vinovo/thumb/<id> so
+    // browsers get long-lived private cache headers (the CDN itself sends
+    // none). The stored thumbnail URL in the DB is unchanged.
+    thumbnail:
+      v.thumbnail && isAllowedVinovoImageUrl(v.thumbnail)
+        ? `/api/vinovo/thumb/${v.id}`
+        : v.thumbnail,
+    title: cleanDisplayTitle(v.title, v.megaFilename, v.creator?.name ?? null),
+    creator: v.creator ? { ...v.creator, name: cleanDisplayName(v.creator.name) } : v.creator,
     fileSize: v.fileSize === null ? null : Number(v.fileSize),
-    isPrivate: v.megaAccount !== null,
+    isPrivate: v.megaAccount !== null || Boolean(v.ownerUserId),
     account: v.megaAccount
       ? {
           id: v.megaAccount.id,
@@ -339,8 +386,8 @@ async function searchVideosFts(
 
   const scope =
     userId === undefined
-      ? Prisma.sql`v."megaAccountId" IS NULL`
-      : Prisma.sql`(v."megaAccountId" IS NULL OR v."megaAccountId" IN (SELECT "id" FROM "MegaAccount" WHERE "userId" = ${userId} AND "status" <> ${MEGA_ACCOUNT_STATUSES.DISCONNECTED}))`;
+      ? Prisma.sql`v."megaAccountId" IS NULL AND v."ownerUserId" IS NULL`
+      : Prisma.sql`((v."megaAccountId" IS NULL AND v."ownerUserId" IS NULL) OR v."ownerUserId" = ${userId} OR v."megaAccountId" IN (SELECT "id" FROM "MegaAccount" WHERE "userId" = ${userId} AND "status" <> ${MEGA_ACCOUNT_STATUSES.DISCONNECTED}))`;
 
   // The rank is more negative for better matches; rows with no positive-term
   // match (pure-NOT results) get NULL and sort after ranked rows. PostgreSQL
@@ -617,11 +664,17 @@ export async function listLibraryVideosForUser(
   const safePage = Math.max(1, page);
 
   const where = {
-    megaAccount: {
-      userId,
-      status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
-      ...(accountId ? { id: accountId } : {}),
-    },
+    OR: [
+      {
+        megaAccount: {
+          userId,
+          status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
+          ...(accountId ? { id: accountId } : {}),
+        },
+      },
+      // VINOVO-only imports (no MEGA account) owned by this user.
+      ...(accountId ? [] : [{ ownerUserId: userId }]),
+    ],
     // Playback-ready only (see listNewVideosForUser): MEGA originals
     // without a verified VINOVO copy are source/backup, not discovery.
     ...playbackReadyVideoFilter(),
@@ -651,10 +704,15 @@ export async function listLibraryVideosForUser(
 export async function countLibraryVideosForUser(userId: string): Promise<number> {
   return prisma.video.count({
     where: {
-      megaAccount: {
-        userId,
-        status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
-      },
+      OR: [
+        {
+          megaAccount: {
+            userId,
+            status: { not: MEGA_ACCOUNT_STATUSES.DISCONNECTED },
+          },
+        },
+        { ownerUserId: userId },
+      ],
     },
   });
 }

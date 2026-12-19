@@ -31,7 +31,9 @@ import { getTemporaryDownloadUrl } from '../mega/account';
 import { withMegaSession } from '../sync/session-cache';
 import { keepAliveFetch } from '../net-resilience';
 import { createVinovoClient } from './client';
+import { enqueueSync } from '../sync/queue';
 import {
+  vinovoAutoSyncIntervalMs,
   vinovoConcurrency,
   vinovoHeartbeatMs,
   vinovoJobTimeoutMs,
@@ -45,7 +47,7 @@ import {
   vinovoWorkerDisabled,
   vinovoWorkerPollMs,
 } from './config';
-import { VinovoError, isRetryableVinovoError, vinovoErrorMessage } from './errors';
+import { VinovoError, isRetryableVinovoError, vinovoErrorCode, vinovoErrorMessage } from './errors';
 import {
   beginMappingAttempt,
   claimNextMapping,
@@ -226,6 +228,9 @@ async function processMapping(workerId: string, claimed: ClaimedMapping): Promis
 
     const client = createVinovoClient();
     let lastProgressAt = 0;
+    let sampleAt = Date.now();
+    let sampleBytes = 0;
+    let measuredBps: number | null = null;
     const uploaded = await client.uploadVideo({
       filePath: source.filePath,
       filename: claimed.megaFilename,
@@ -235,8 +240,14 @@ async function processMapping(workerId: string, claimed: ClaimedMapping): Promis
         activity();
         const now = Date.now();
         if (now - lastProgressAt >= 2000 || sent >= total) {
+          const elapsedMs = now - sampleAt;
+          if (elapsedMs >= 1000) {
+            measuredBps = Math.max(0, ((sent - sampleBytes) / elapsedMs) * 1000);
+            sampleAt = now;
+            sampleBytes = sent;
+          }
           lastProgressAt = now;
-          void updateMappingProgress(claimed.id, workerId, sent, total).catch(() => {});
+          void updateMappingProgress(claimed.id, workerId, sent, total, measuredBps).catch(() => {});
         }
       },
     });
@@ -307,6 +318,40 @@ async function periodicTick(): Promise<void> {
     }
     await sweepOrphanTemps().catch(() => {});
   }
+  // Automatic full synchronization (default every 24 hours): scan every
+  // connected MEGA account for new/removed videos, then reconcile mappings
+  // and force-verify completed VINOVO copies. Idempotent: repeated runs never
+  // upload a video that already has a verified mapping, and never delete a
+  // MEGA or VINOVO file.
+  const autoDue = await prisma.vinovoSyncState.findMany({
+    where: {
+      OR: [{ lastAutoSyncAt: null }, { lastAutoSyncAt: { lte: new Date(Date.now() - vinovoAutoSyncIntervalMs()) } }],
+    },
+    select: { userId: true },
+    take: 20,
+  }).catch(() => []);
+  for (const row of autoDue) {
+    try {
+      const accounts = await prisma.megaAccount.findMany({
+        where: { userId: row.userId, status: { not: 'DISCONNECTED' } },
+        select: { id: true },
+      });
+      for (const account of accounts) {
+        await enqueueSync(account.id, 'vinovo-auto-sync').catch(() => {});
+      }
+      await scanMappingsForUser(row.userId).catch(() => {});
+      await verifyCompletedMappings(row.userId, 5000, undefined, { force: true }).catch(() => {});
+      await prisma.vinovoSyncState.update({
+        where: { userId: row.userId },
+        data: { lastAutoSyncAt: new Date(), lastSyncAt: new Date(), lastError: null, lastErrorAt: null },
+      }).catch(() => {});
+    } catch {
+      // next periodic tick retries; never kill the worker loop
+    }
+  }
+  if (now - lastSyncAt < vinovoSyncIntervalMs() && autoDue.length > 0) {
+    await sweepOrphanTemps().catch(() => {});
+  }
   if (now - lastAccountRefreshAt >= 60 * 60_000) {
     lastAccountRefreshAt = now;
     const userIds = await prisma.user.findMany({ select: { id: true }, take: 20 }).catch(() => []);
@@ -324,6 +369,12 @@ async function periodicTick(): Promise<void> {
 export function startVinovoWorker(): void {
   if (globalForWorker.__vinovoWorkerStarted) return;
   if (process.env.NEXT_PHASE !== undefined) return;
+  // Migration is postponed and owned by a separate external process; the
+  // web app must not start this loop implicitly. The external process (or a
+  // deliberate future re-enable) opts in with VINOVO_WORKER_ENABLED=1.
+  if (process.env.VINOVO_WORKER_ENABLED?.trim().toLowerCase() !== '1' && process.env.VINOVO_WORKER_ENABLED?.trim().toLowerCase() !== 'true') {
+    return;
+  }
   if (vinovoWorkerDisabled()) return;
   globalForWorker.__vinovoWorkerStarted = true;
 
@@ -336,8 +387,14 @@ export function startVinovoWorker(): void {
       while (inFlight.size < vinovoConcurrency()) {
         const claimed = await claimNextMapping(workerId).catch((err) => {
           // Never swallow claim failures silently again (a stale-code
-          // worker once no-oped for hours); message is sanitized.
-          console.warn(`[vinovo] claim failed: ${vinovoErrorMessage(err, 'claim failed')}`);
+          // worker once no-oped for hours). Log the safe error CODE
+          // (Prisma Pxxxx / Postgres SQLSTATE / VinovoError code) next to
+          // the sanitized message: vinovoErrorMessage alone collapses every
+          // non-VinovoError to the fallback text, which made past claim
+          // failures undiagnosable ("claim failed: claim failed").
+          console.warn(
+            `[vinovo] claim failed [${vinovoErrorCode(err)}]: ${vinovoErrorMessage(err, 'claim failed')}`,
+          );
           return null;
         });
         if (!claimed) break;

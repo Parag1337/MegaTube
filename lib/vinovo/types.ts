@@ -3,12 +3,16 @@
 export const VINOVO_STATUSES = [
   'NOT_UPLOADED',
   'QUEUED',
+  'DOWNLOADING',
+  'WAITING_UPLOAD',
   'UPLOADING',
   'PROCESSING',
+  'VERIFYING',
   'COMPLETED',
   'FAILED',
   'NEEDS_RETRY',
   'MISSING',
+  'HIDDEN',
 ] as const;
 
 export type VinovoMappingStatus = (typeof VINOVO_STATUSES)[number];
@@ -83,8 +87,44 @@ export interface VinovoFileImageEntry {
   splashImg: string | null;
 }
 
+export interface VinovoFileListEntry {
+  filecode: string;
+  status: number | string | null;
+  canplay: boolean;
+  title: string | null;
+  size: string | null;
+  length: string | null;
+  views: string | null;
+  uploaded: string | null;
+  singleImg: string | null;
+  splashImg: string | null;
+}
+
+export interface VinovoFileListResult {
+  files: VinovoFileListEntry[];
+  totalPages: number | null;
+  resultsTotal: number | null;
+}
+
+export interface VinovoFolderEntry {
+  id: string;
+  name: string;
+}
+
+export interface VinovoFolderListResult {
+  folders: VinovoFolderEntry[];
+  files: VinovoFileListEntry[];
+}
+
 export interface VinovoDashboardSnapshot {
+  /** True when THIS user has a saved (encrypted) VINOVO API key. */
   configured: boolean;
+  connected: boolean;
+  /** Masked last-4 hint, e.g. "••••a1b2". Never the key itself. */
+  apiKeyHint: string | null;
+  connectedAt: string | null;
+  lastImportAt: string | null;
+  lastImportCount: number | null;
   vinovoReported: {
     account: {
       email: string | null;
@@ -101,6 +141,14 @@ export interface VinovoDashboardSnapshot {
       startedAt: string | null;
       lastScanAt: string | null;
       lastSyncAt: string | null;
+      lastAutoSyncAt: string | null;
+      lastSyncSummary: {
+        checked: number;
+        differences: number;
+        uploadsQueued: number;
+        restored: number;
+        errors: number;
+      } | null;
       lastError: string | null;
       lastErrorAt: string | null;
     };
@@ -111,25 +159,74 @@ export interface VinovoDashboardSnapshot {
       failed: number;
       retry: number;
       uploading: number;
+      downloading: number;
+      waitingUpload: number;
       processing: number;
+      verifying: number;
       notUploaded: number;
       queued: number;
       missing: number;
       needsRetry: number;
       completed: number;
+      hidden: number;
     };
+    /** Sum of source bytes of verified (COMPLETED) mappings. */
+    completedBytes: number;
+    /** Sum of source bytes of all discovered mappings. */
+    totalSourceBytes: number;
+    /** Combined measured transfer speed across active transfers (bytes/s). */
+    currentBytesPerSec: number;
+    /** Overall ETA in seconds, only when speed is reliably measured. */
+    overallEtaSeconds: number | null;
     activeUploads: Array<{
       videoId: number;
       title: string;
+      megaFilename: string;
       slug: string | null;
       status: string;
       progressBytes: number;
       progressTotal: number | null;
       percent: number | null;
+      bytesPerSec: number | null;
+      etaSeconds: number | null;
+      downloadBytes: number;
+      downloadBytesPerSec: number | null;
       uploadAttempts: number;
       maxAttempts: number;
       startedAt: string | null;
       lastError: string | null;
     }>;
   };
+}
+
+export interface VinovoMappingRow {
+  id: number;
+  videoId: number;
+  title: string;
+  megaFilename: string;
+  megaAccountId: number;
+  megaAccountLabel: string;
+  megaAccountEmail: string;
+  fileSize: string | null;
+  status: VinovoMappingStatus;
+  downloadStatus: string;
+  downloadBytes: number;
+  downloadBytesPerSec: number | null;
+  downloadStartedAt: string | null;
+  downloadCompletedAt: string | null;
+  uploadStatus: string;
+  progressBytes: number;
+  progressTotal: number | null;
+  uploadPercent: number | null;
+  bytesPerSec: number | null;
+  etaSeconds: number | null;
+  uploadAttempts: number;
+  maxAttempts: number;
+  lastError: string | null;
+  vinovoFilecode: string | null;
+  verificationStatus: string;
+  lastVerifiedAt: string | null;
+  lastUploadCompletedAt: string | null;
+  lastSyncAt: string | null;
+  updatedAt: string;
 }

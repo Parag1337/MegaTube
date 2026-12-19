@@ -217,6 +217,8 @@ export type UserWhereInput = {
   undownloaded?: Prisma.UndownloadedVideoListRelationFilter
   vinovoMappings?: Prisma.VinovoMappingListRelationFilter
   vinovoSyncState?: Prisma.XOR<Prisma.VinovoSyncStateNullableScalarRelationFilter, Prisma.VinovoSyncStateWhereInput> | null
+  vinovoOperations?: Prisma.VinovoOperationListRelationFilter
+  vinovoVideos?: Prisma.VideoListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -239,6 +241,8 @@ export type UserOrderByWithRelationInput = {
   undownloaded?: Prisma.UndownloadedVideoOrderByRelationAggregateInput
   vinovoMappings?: Prisma.VinovoMappingOrderByRelationAggregateInput
   vinovoSyncState?: Prisma.VinovoSyncStateOrderByWithRelationInput
+  vinovoOperations?: Prisma.VinovoOperationOrderByRelationAggregateInput
+  vinovoVideos?: Prisma.VideoOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -264,6 +268,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   undownloaded?: Prisma.UndownloadedVideoListRelationFilter
   vinovoMappings?: Prisma.VinovoMappingListRelationFilter
   vinovoSyncState?: Prisma.XOR<Prisma.VinovoSyncStateNullableScalarRelationFilter, Prisma.VinovoSyncStateWhereInput> | null
+  vinovoOperations?: Prisma.VinovoOperationListRelationFilter
+  vinovoVideos?: Prisma.VideoListRelationFilter
 }, "id" | "email" | "clerkUserId">
 
 export type UserOrderByWithAggregationInput = {
@@ -314,6 +320,8 @@ export type UserCreateInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -336,6 +344,8 @@ export type UserUncheckedCreateInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUpdateInput = {
@@ -358,6 +368,8 @@ export type UserUpdateInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -380,6 +392,8 @@ export type UserUncheckedUpdateInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -418,6 +432,11 @@ export type UserUncheckedUpdateManyInput = {
 export type UserScalarRelationFilter = {
   is?: Prisma.UserWhereInput
   isNot?: Prisma.UserWhereInput
+}
+
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -467,6 +486,22 @@ export type UserUpdateOneRequiredWithoutCreatorsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreatorsInput, Prisma.UserUpdateWithoutCreatorsInput>, Prisma.UserUncheckedUpdateWithoutCreatorsInput>
 }
 
+export type UserCreateNestedOneWithoutVinovoVideosInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVinovoVideosInput, Prisma.UserUncheckedCreateWithoutVinovoVideosInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVinovoVideosInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutVinovoVideosNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVinovoVideosInput, Prisma.UserUncheckedCreateWithoutVinovoVideosInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVinovoVideosInput
+  upsert?: Prisma.UserUpsertWithoutVinovoVideosInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutVinovoVideosInput, Prisma.UserUpdateWithoutVinovoVideosInput>, Prisma.UserUncheckedUpdateWithoutVinovoVideosInput>
+}
+
 export type UserCreateNestedOneWithoutMegaAccountsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutMegaAccountsInput, Prisma.UserUncheckedCreateWithoutMegaAccountsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutMegaAccountsInput
@@ -507,6 +542,20 @@ export type UserUpdateOneRequiredWithoutVinovoSyncStateNestedInput = {
   upsert?: Prisma.UserUpsertWithoutVinovoSyncStateInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutVinovoSyncStateInput, Prisma.UserUpdateWithoutVinovoSyncStateInput>, Prisma.UserUncheckedUpdateWithoutVinovoSyncStateInput>
+}
+
+export type UserCreateNestedOneWithoutVinovoOperationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVinovoOperationsInput, Prisma.UserUncheckedCreateWithoutVinovoOperationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVinovoOperationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutVinovoOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVinovoOperationsInput, Prisma.UserUncheckedCreateWithoutVinovoOperationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVinovoOperationsInput
+  upsert?: Prisma.UserUpsertWithoutVinovoOperationsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutVinovoOperationsInput, Prisma.UserUpdateWithoutVinovoOperationsInput>, Prisma.UserUncheckedUpdateWithoutVinovoOperationsInput>
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -626,6 +675,8 @@ export type UserCreateWithoutCreatorsInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutCreatorsInput = {
@@ -647,6 +698,8 @@ export type UserUncheckedCreateWithoutCreatorsInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutCreatorsInput = {
@@ -684,6 +737,8 @@ export type UserUpdateWithoutCreatorsInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreatorsInput = {
@@ -705,6 +760,116 @@ export type UserUncheckedUpdateWithoutCreatorsInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutVinovoVideosInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  clerkUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  previewAutoGenerate?: boolean
+  previewPaused?: boolean
+  megaAccounts?: Prisma.MegaAccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  creators?: Prisma.CreatorCreateNestedManyWithoutUserInput
+  watchlist?: Prisma.WatchlistItemCreateNestedManyWithoutUserInput
+  savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
+  savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
+  vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
+  vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutVinovoVideosInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  clerkUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  previewAutoGenerate?: boolean
+  previewPaused?: boolean
+  megaAccounts?: Prisma.MegaAccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  creators?: Prisma.CreatorUncheckedCreateNestedManyWithoutUserInput
+  watchlist?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutUserInput
+  savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
+  savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
+  vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
+  vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutVinovoVideosInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutVinovoVideosInput, Prisma.UserUncheckedCreateWithoutVinovoVideosInput>
+}
+
+export type UserUpsertWithoutVinovoVideosInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutVinovoVideosInput, Prisma.UserUncheckedUpdateWithoutVinovoVideosInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutVinovoVideosInput, Prisma.UserUncheckedCreateWithoutVinovoVideosInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutVinovoVideosInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutVinovoVideosInput, Prisma.UserUncheckedUpdateWithoutVinovoVideosInput>
+}
+
+export type UserUpdateWithoutVinovoVideosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  previewAutoGenerate?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  previewPaused?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  megaAccounts?: Prisma.MegaAccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  creators?: Prisma.CreatorUpdateManyWithoutUserNestedInput
+  watchlist?: Prisma.WatchlistItemUpdateManyWithoutUserNestedInput
+  savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
+  savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
+  vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutVinovoVideosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  previewAutoGenerate?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  previewPaused?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  megaAccounts?: Prisma.MegaAccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  creators?: Prisma.CreatorUncheckedUpdateManyWithoutUserNestedInput
+  watchlist?: Prisma.WatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+  savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
+  savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
+  vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMegaAccountsInput = {
@@ -726,6 +891,8 @@ export type UserCreateWithoutMegaAccountsInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutMegaAccountsInput = {
@@ -747,6 +914,8 @@ export type UserUncheckedCreateWithoutMegaAccountsInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutMegaAccountsInput = {
@@ -784,6 +953,8 @@ export type UserUpdateWithoutMegaAccountsInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMegaAccountsInput = {
@@ -805,6 +976,8 @@ export type UserUncheckedUpdateWithoutMegaAccountsInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVinovoMappingsInput = {
@@ -826,6 +999,8 @@ export type UserCreateWithoutVinovoMappingsInput = {
   downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVinovoMappingsInput = {
@@ -847,6 +1022,8 @@ export type UserUncheckedCreateWithoutVinovoMappingsInput = {
   downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVinovoMappingsInput = {
@@ -884,6 +1061,8 @@ export type UserUpdateWithoutVinovoMappingsInput = {
   downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVinovoMappingsInput = {
@@ -905,6 +1084,8 @@ export type UserUncheckedUpdateWithoutVinovoMappingsInput = {
   downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutVinovoSyncStateInput = {
@@ -926,6 +1107,8 @@ export type UserCreateWithoutVinovoSyncStateInput = {
   downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutVinovoSyncStateInput = {
@@ -947,6 +1130,8 @@ export type UserUncheckedCreateWithoutVinovoSyncStateInput = {
   downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutVinovoSyncStateInput = {
@@ -984,6 +1169,8 @@ export type UserUpdateWithoutVinovoSyncStateInput = {
   downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVinovoSyncStateInput = {
@@ -1005,6 +1192,116 @@ export type UserUncheckedUpdateWithoutVinovoSyncStateInput = {
   downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserCreateWithoutVinovoOperationsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  clerkUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  previewAutoGenerate?: boolean
+  previewPaused?: boolean
+  megaAccounts?: Prisma.MegaAccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  creators?: Prisma.CreatorCreateNestedManyWithoutUserInput
+  watchlist?: Prisma.WatchlistItemCreateNestedManyWithoutUserInput
+  savedVideos?: Prisma.SavedVideoCreateNestedManyWithoutUserInput
+  savedFolders?: Prisma.SavedFolderCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
+  vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
+  vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
+}
+
+export type UserUncheckedCreateWithoutVinovoOperationsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  clerkUserId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  previewAutoGenerate?: boolean
+  previewPaused?: boolean
+  megaAccounts?: Prisma.MegaAccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  creators?: Prisma.CreatorUncheckedCreateNestedManyWithoutUserInput
+  watchlist?: Prisma.WatchlistItemUncheckedCreateNestedManyWithoutUserInput
+  savedVideos?: Prisma.SavedVideoUncheckedCreateNestedManyWithoutUserInput
+  savedFolders?: Prisma.SavedFolderUncheckedCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
+  vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
+  vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type UserCreateOrConnectWithoutVinovoOperationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutVinovoOperationsInput, Prisma.UserUncheckedCreateWithoutVinovoOperationsInput>
+}
+
+export type UserUpsertWithoutVinovoOperationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutVinovoOperationsInput, Prisma.UserUncheckedUpdateWithoutVinovoOperationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutVinovoOperationsInput, Prisma.UserUncheckedCreateWithoutVinovoOperationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutVinovoOperationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutVinovoOperationsInput, Prisma.UserUncheckedUpdateWithoutVinovoOperationsInput>
+}
+
+export type UserUpdateWithoutVinovoOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  previewAutoGenerate?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  previewPaused?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  megaAccounts?: Prisma.MegaAccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  creators?: Prisma.CreatorUpdateManyWithoutUserNestedInput
+  watchlist?: Prisma.WatchlistItemUpdateManyWithoutUserNestedInput
+  savedVideos?: Prisma.SavedVideoUpdateManyWithoutUserNestedInput
+  savedFolders?: Prisma.SavedFolderUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
+  vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
+}
+
+export type UserUncheckedUpdateWithoutVinovoOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  previewAutoGenerate?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  previewPaused?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  megaAccounts?: Prisma.MegaAccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  creators?: Prisma.CreatorUncheckedUpdateManyWithoutUserNestedInput
+  watchlist?: Prisma.WatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+  savedVideos?: Prisma.SavedVideoUncheckedUpdateManyWithoutUserNestedInput
+  savedFolders?: Prisma.SavedFolderUncheckedUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
+  undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
+  vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
+  vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -1026,6 +1323,8 @@ export type UserCreateWithoutSessionsInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -1047,6 +1346,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -1084,6 +1385,8 @@ export type UserUpdateWithoutSessionsInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -1105,6 +1408,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutWatchlistInput = {
@@ -1126,6 +1431,8 @@ export type UserCreateWithoutWatchlistInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutWatchlistInput = {
@@ -1147,6 +1454,8 @@ export type UserUncheckedCreateWithoutWatchlistInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutWatchlistInput = {
@@ -1184,6 +1493,8 @@ export type UserUpdateWithoutWatchlistInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWatchlistInput = {
@@ -1205,6 +1516,8 @@ export type UserUncheckedUpdateWithoutWatchlistInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSavedVideosInput = {
@@ -1226,6 +1539,8 @@ export type UserCreateWithoutSavedVideosInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSavedVideosInput = {
@@ -1247,6 +1562,8 @@ export type UserUncheckedCreateWithoutSavedVideosInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSavedVideosInput = {
@@ -1284,6 +1601,8 @@ export type UserUpdateWithoutSavedVideosInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSavedVideosInput = {
@@ -1305,6 +1624,8 @@ export type UserUncheckedUpdateWithoutSavedVideosInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutSavedFoldersInput = {
@@ -1326,6 +1647,8 @@ export type UserCreateWithoutSavedFoldersInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutSavedFoldersInput = {
@@ -1347,6 +1670,8 @@ export type UserUncheckedCreateWithoutSavedFoldersInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutSavedFoldersInput = {
@@ -1384,6 +1709,8 @@ export type UserUpdateWithoutSavedFoldersInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSavedFoldersInput = {
@@ -1405,6 +1732,8 @@ export type UserUncheckedUpdateWithoutSavedFoldersInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutWatchHistoryInput = {
@@ -1426,6 +1755,8 @@ export type UserCreateWithoutWatchHistoryInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutWatchHistoryInput = {
@@ -1447,6 +1778,8 @@ export type UserUncheckedCreateWithoutWatchHistoryInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutWatchHistoryInput = {
@@ -1484,6 +1817,8 @@ export type UserUpdateWithoutWatchHistoryInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWatchHistoryInput = {
@@ -1505,6 +1840,8 @@ export type UserUncheckedUpdateWithoutWatchHistoryInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutDownloadBatchesInput = {
@@ -1526,6 +1863,8 @@ export type UserCreateWithoutDownloadBatchesInput = {
   undownloaded?: Prisma.UndownloadedVideoCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutDownloadBatchesInput = {
@@ -1547,6 +1886,8 @@ export type UserUncheckedCreateWithoutDownloadBatchesInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutDownloadBatchesInput = {
@@ -1584,6 +1925,8 @@ export type UserUpdateWithoutDownloadBatchesInput = {
   undownloaded?: Prisma.UndownloadedVideoUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDownloadBatchesInput = {
@@ -1605,6 +1948,8 @@ export type UserUncheckedUpdateWithoutDownloadBatchesInput = {
   undownloaded?: Prisma.UndownloadedVideoUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserCreateWithoutUndownloadedInput = {
@@ -1626,6 +1971,8 @@ export type UserCreateWithoutUndownloadedInput = {
   downloadBatches?: Prisma.DownloadBatchCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoCreateNestedManyWithoutOwnerInput
 }
 
 export type UserUncheckedCreateWithoutUndownloadedInput = {
@@ -1647,6 +1994,8 @@ export type UserUncheckedCreateWithoutUndownloadedInput = {
   downloadBatches?: Prisma.DownloadBatchUncheckedCreateNestedManyWithoutUserInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedCreateNestedManyWithoutUserInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedCreateNestedOneWithoutUserInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedCreateNestedManyWithoutUserInput
+  vinovoVideos?: Prisma.VideoUncheckedCreateNestedManyWithoutOwnerInput
 }
 
 export type UserCreateOrConnectWithoutUndownloadedInput = {
@@ -1684,6 +2033,8 @@ export type UserUpdateWithoutUndownloadedInput = {
   downloadBatches?: Prisma.DownloadBatchUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUpdateManyWithoutOwnerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUndownloadedInput = {
@@ -1705,6 +2056,8 @@ export type UserUncheckedUpdateWithoutUndownloadedInput = {
   downloadBatches?: Prisma.DownloadBatchUncheckedUpdateManyWithoutUserNestedInput
   vinovoMappings?: Prisma.VinovoMappingUncheckedUpdateManyWithoutUserNestedInput
   vinovoSyncState?: Prisma.VinovoSyncStateUncheckedUpdateOneWithoutUserNestedInput
+  vinovoOperations?: Prisma.VinovoOperationUncheckedUpdateManyWithoutUserNestedInput
+  vinovoVideos?: Prisma.VideoUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 
@@ -1723,6 +2076,8 @@ export type UserCountOutputType = {
   downloadBatches: number
   undownloaded: number
   vinovoMappings: number
+  vinovoOperations: number
+  vinovoVideos: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1736,6 +2091,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   downloadBatches?: boolean | UserCountOutputTypeCountDownloadBatchesArgs
   undownloaded?: boolean | UserCountOutputTypeCountUndownloadedArgs
   vinovoMappings?: boolean | UserCountOutputTypeCountVinovoMappingsArgs
+  vinovoOperations?: boolean | UserCountOutputTypeCountVinovoOperationsArgs
+  vinovoVideos?: boolean | UserCountOutputTypeCountVinovoVideosArgs
 }
 
 /**
@@ -1818,6 +2175,20 @@ export type UserCountOutputTypeCountVinovoMappingsArgs<ExtArgs extends runtime.T
   where?: Prisma.VinovoMappingWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountVinovoOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VinovoOperationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountVinovoVideosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VideoWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1839,6 +2210,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   undownloaded?: boolean | Prisma.User$undownloadedArgs<ExtArgs>
   vinovoMappings?: boolean | Prisma.User$vinovoMappingsArgs<ExtArgs>
   vinovoSyncState?: boolean | Prisma.User$vinovoSyncStateArgs<ExtArgs>
+  vinovoOperations?: boolean | Prisma.User$vinovoOperationsArgs<ExtArgs>
+  vinovoVideos?: boolean | Prisma.User$vinovoVideosArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1888,6 +2261,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   undownloaded?: boolean | Prisma.User$undownloadedArgs<ExtArgs>
   vinovoMappings?: boolean | Prisma.User$vinovoMappingsArgs<ExtArgs>
   vinovoSyncState?: boolean | Prisma.User$vinovoSyncStateArgs<ExtArgs>
+  vinovoOperations?: boolean | Prisma.User$vinovoOperationsArgs<ExtArgs>
+  vinovoVideos?: boolean | Prisma.User$vinovoVideosArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1907,6 +2282,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     undownloaded: Prisma.$UndownloadedVideoPayload<ExtArgs>[]
     vinovoMappings: Prisma.$VinovoMappingPayload<ExtArgs>[]
     vinovoSyncState: Prisma.$VinovoSyncStatePayload<ExtArgs> | null
+    vinovoOperations: Prisma.$VinovoOperationPayload<ExtArgs>[]
+    vinovoVideos: Prisma.$VideoPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2336,6 +2713,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   undownloaded<T extends Prisma.User$undownloadedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$undownloadedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UndownloadedVideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   vinovoMappings<T extends Prisma.User$vinovoMappingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vinovoMappingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VinovoMappingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   vinovoSyncState<T extends Prisma.User$vinovoSyncStateArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vinovoSyncStateArgs<ExtArgs>>): Prisma.Prisma__VinovoSyncStateClient<runtime.Types.Result.GetResult<Prisma.$VinovoSyncStatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  vinovoOperations<T extends Prisma.User$vinovoOperationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vinovoOperationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VinovoOperationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  vinovoVideos<T extends Prisma.User$vinovoVideosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vinovoVideosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VideoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3031,6 +3410,54 @@ export type User$vinovoSyncStateArgs<ExtArgs extends runtime.Types.Extensions.In
    */
   include?: Prisma.VinovoSyncStateInclude<ExtArgs> | null
   where?: Prisma.VinovoSyncStateWhereInput
+}
+
+/**
+ * User.vinovoOperations
+ */
+export type User$vinovoOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VinovoOperation
+   */
+  select?: Prisma.VinovoOperationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VinovoOperation
+   */
+  omit?: Prisma.VinovoOperationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VinovoOperationInclude<ExtArgs> | null
+  where?: Prisma.VinovoOperationWhereInput
+  orderBy?: Prisma.VinovoOperationOrderByWithRelationInput | Prisma.VinovoOperationOrderByWithRelationInput[]
+  cursor?: Prisma.VinovoOperationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VinovoOperationScalarFieldEnum | Prisma.VinovoOperationScalarFieldEnum[]
+}
+
+/**
+ * User.vinovoVideos
+ */
+export type User$vinovoVideosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Video
+   */
+  select?: Prisma.VideoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Video
+   */
+  omit?: Prisma.VideoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VideoInclude<ExtArgs> | null
+  where?: Prisma.VideoWhereInput
+  orderBy?: Prisma.VideoOrderByWithRelationInput | Prisma.VideoOrderByWithRelationInput[]
+  cursor?: Prisma.VideoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VideoScalarFieldEnum | Prisma.VideoScalarFieldEnum[]
 }
 
 /**

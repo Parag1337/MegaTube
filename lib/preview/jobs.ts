@@ -133,10 +133,27 @@ export interface PreviewLibraryVideoRow {
   mp4Faststart: boolean | null;
   mimeType: string | null;
   megaAccountId: number | null;
+  vinovoFilecode?: string | null;
 }
 
-export function sourceFingerprintFor(video: Pick<PreviewLibraryVideoRow, 'megaNodeId' | 'fileSize'>): string {
-  return `${video.megaNodeId ?? 'missing'}:${video.fileSize === null ? 'unknown' : Number(video.fileSize)}`;
+/**
+ * Stable source identity for a preview: the MEGA node id for MEGA-backed
+ * videos, or `vinovo:<filecode>` for VINOVO-only videos. The value is what
+ * gets stored in sidecars (megaNodeId field) so artifact validity checks
+ * work uniformly across both source types.
+ */
+export function previewSourceId(
+  video: Pick<PreviewLibraryVideoRow, 'megaNodeId'> & { vinovoFilecode?: string | null },
+): string | null {
+  if (video.megaNodeId) return video.megaNodeId;
+  return video.vinovoFilecode ? `vinovo:${video.vinovoFilecode}` : null;
+}
+
+export function sourceFingerprintFor(
+  video: Pick<PreviewLibraryVideoRow, 'megaNodeId' | 'fileSize'> & { vinovoFilecode?: string | null },
+): string {
+  const sourceId = previewSourceId(video) ?? 'missing';
+  return `${sourceId}:${video.fileSize === null ? 'unknown' : Number(video.fileSize)}`;
 }
 
 export function previewJobKey(videoId: number, sourceFingerprint: string, generationVersion: string): string {
@@ -158,9 +175,15 @@ function retryDelayMs(attempts: number): number {
  * present and byte-readable. Database completion alone is not enough on a
  * host whose local preview directory is ephemeral.
  */
+export interface PreviewSourceIdentity {
+  /** MEGA node id, or `vinovo:<filecode>` for VINOVO-only videos. */
+  sourceId: string;
+  sourceSize: number;
+}
+
 export async function previewHoverArtifactValid(
   videoId: number,
-  identity: { megaNodeId: string; sourceSize: number },
+  identity: PreviewSourceIdentity,
 ): Promise<boolean> {
   return (await previewHoverArtifactInfo(videoId, identity)).valid;
 }
@@ -172,7 +195,7 @@ export async function previewHoverArtifactValid(
  */
 export async function previewHoverArtifactInfo(
   videoId: number,
-  identity: { megaNodeId: string; sourceSize: number },
+  identity: PreviewSourceIdentity,
 ): Promise<{ valid: boolean; bytes: number }> {
   const version = previewGenerationVersion();
   let sidecar: Awaited<ReturnType<typeof readSidecar>> = null;
@@ -182,7 +205,12 @@ export async function previewHoverArtifactInfo(
     return { valid: false, bytes: 0 };
   }
   if (!sidecar || sidecar.generationVersion !== version) return { valid: false, bytes: 0 };
-  if (sidecar.megaNodeId !== identity.megaNodeId || sidecar.sourceSize !== identity.sourceSize) {
+  if (sidecar.megaNodeId !== identity.sourceId) {
+    return { valid: false, bytes: 0 };
+  }
+  // sourceSize 0 = unknown source size (VINOVO-only rows without a parsed
+  // size): identity is node/filecode-only, mirroring sidecarMatchesRow.
+  if (identity.sourceSize !== 0 && sidecar.sourceSize !== identity.sourceSize) {
     return { valid: false, bytes: 0 };
   }
   if (sidecar.status !== 'ready' || !sidecar.hover) return { valid: false, bytes: 0 };
@@ -354,12 +382,30 @@ export async function ensureMissingPreviewJobs(options: EnsureManyOptions): Prom
   };
 
   const rows = await prisma.video.findMany({
-    where: {
-      megaAccount: { userId: options.userId },
-      ...(options.megaAccountId ? { megaAccountId: options.megaAccountId } : {}),
-      megaNodeId: { not: null },
-      fileSize: { not: null },
-    },
+    where: options.megaAccountId
+      ? {
+          megaAccount: { userId: options.userId },
+          megaAccountId: options.megaAccountId,
+          megaNodeId: { not: null },
+          fileSize: { not: null },
+        }
+      : {
+          OR: [
+            {
+              megaAccount: { userId: options.userId },
+              megaNodeId: { not: null },
+              fileSize: { not: null },
+            },
+            // VINOVO-only videos: preview source is the owner's VINOVO
+            // account (fresh download URL at generation time).
+            {
+              ownerUserId: options.userId,
+              vinovoMapping: {
+                is: { status: 'COMPLETED', vinovoFilecode: { not: null } },
+              },
+            },
+          ],
+        },
     select: {
       id: true,
       megaNodeId: true,
@@ -368,9 +414,13 @@ export async function ensureMissingPreviewJobs(options: EnsureManyOptions): Prom
       mp4Faststart: true,
       mimeType: true,
       megaAccountId: true,
+      ownerUserId: true,
+      vinovoMapping: { select: { vinovoFilecode: true } },
     },
   });
-  const owned = rows.filter((r) => r.megaNodeId !== null && r.fileSize !== null);
+  const owned = rows
+    .map((r) => ({ ...r, vinovoFilecode: r.vinovoMapping?.vinovoFilecode ?? null }))
+    .filter((r) => previewSourceId(r) !== null);
   result.scanned = owned.length;
   if (owned.length === 0) return result;
 
@@ -398,8 +448,8 @@ export async function ensureMissingPreviewJobs(options: EnsureManyOptions): Prom
   if (options.verifyArtifacts) {
     await runBounded(owned, 8, async (row) => {
       validById.set(row.id, await previewHoverArtifactValid(row.id, {
-        megaNodeId: row.megaNodeId as string,
-        sourceSize: Number(row.fileSize as bigint),
+        sourceId: previewSourceId(row) as string,
+        sourceSize: row.fileSize !== null ? Number(row.fileSize) : 0,
       }));
     });
   }
@@ -604,7 +654,7 @@ export async function promotePendingPreviewJobsForManualRun(userId: string): Pro
     where: {
       status: { in: ['pending', 'queued'] },
       OR: [{ priority: { lt: floor } }, { priority: { gte: ceiling } }],
-      video: { megaAccount: { userId } },
+      video: { OR: [{ megaAccount: { userId } }, { ownerUserId: userId }] },
     },
     data: { priority: floor },
   });
@@ -1139,14 +1189,31 @@ async function loadPreviewLibraryStats(
   // Periodic access-metadata flush: touchPreview() is memory-only, so this
   // is the bounded point where LRU timestamps become durable again.
   await flushPreviewAccessTimes().catch(() => {});
+  const eligibleWhere = {
+    OR: [
+      { megaAccount: { userId }, megaNodeId: { not: null } },
+      {
+        ownerUserId: userId,
+        vinovoMapping: { is: { status: 'COMPLETED', vinovoFilecode: { not: null } } },
+      },
+    ],
+  };
+  const jobVideoScope = {
+    OR: [{ megaAccount: { userId } }, { ownerUserId: userId }],
+  };
   const [videos, statusCounts] = await Promise.all([
     prisma.video.findMany({
-      where: { megaAccount: { userId }, megaNodeId: { not: null } },
-      select: { id: true, megaNodeId: true, fileSize: true },
+      where: eligibleWhere,
+      select: {
+        id: true,
+        megaNodeId: true,
+        fileSize: true,
+        vinovoMapping: { select: { vinovoFilecode: true } },
+      },
     }),
     prisma.previewGenerationJob.groupBy({
       by: ['status'],
-      where: { kind: 'hover', video: { megaAccount: { userId } } },
+      where: { kind: 'hover', video: jobVideoScope },
       _count: { _all: true },
     }) as unknown as Promise<JobStatusCount[]>,
   ]);
@@ -1160,10 +1227,14 @@ async function loadPreviewLibraryStats(
   let completed = 0;
   let previewBytes = 0;
   await runBounded(videos, 8, async (video) => {
-    if (video.megaNodeId === null || video.fileSize === null) return;
-    const info = await previewHoverArtifactInfo(video.id, {
+    const sourceId = previewSourceId({
       megaNodeId: video.megaNodeId,
-      sourceSize: Number(video.fileSize),
+      vinovoFilecode: video.vinovoMapping?.vinovoFilecode ?? null,
+    });
+    if (!sourceId) return;
+    const info = await previewHoverArtifactInfo(video.id, {
+      sourceId,
+      sourceSize: video.fileSize !== null ? Number(video.fileSize) : 0,
     });
     if (info.valid) {
       completed++;
@@ -1173,7 +1244,7 @@ async function loadPreviewLibraryStats(
 
   let oldestPending: Date | null = null;
   const oldest = await prisma.previewGenerationJob.findFirst({
-    where: { kind: 'hover', video: { megaAccount: { userId } }, status: { in: ['pending', 'queued'] } },
+    where: { kind: 'hover', video: jobVideoScope, status: { in: ['pending', 'queued'] } },
     orderBy: [{ priority: 'desc' }, { queuedAt: 'asc' }],
     select: { queuedAt: true },
   });
@@ -1190,7 +1261,7 @@ async function loadPreviewLibraryStats(
     where: {
       kind: 'hover',
       status: 'generating',
-      video: { megaAccount: { userId } },
+      video: jobVideoScope,
     },
     orderBy: { startedAt: 'asc' },
     select: {
@@ -1247,7 +1318,7 @@ export async function getPreviewFailures(userId: string, limit = 20): Promise<Pr
     where: {
       kind: 'hover',
       status: { in: ['failed', 'unsupported'] },
-      video: { megaAccount: { userId } },
+      video: { OR: [{ megaAccount: { userId } }, { ownerUserId: userId }] },
     },
     select: {
       id: true,
@@ -1336,7 +1407,7 @@ export async function deleteAllUserPreviews(userId: string): Promise<{
   // without re-scanning earlier rows.
   for (;;) {
     const videos = await prisma.video.findMany({
-      where: { megaAccount: { userId }, id: { gt: cursor } },
+      where: { OR: [{ megaAccount: { userId } }, { ownerUserId: userId }], id: { gt: cursor } },
       select: { id: true },
       orderBy: { id: 'asc' },
       take: batchSize,

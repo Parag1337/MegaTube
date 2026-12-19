@@ -50,7 +50,7 @@ export function playbackReadySql(alias = 'v'): Prisma.Sql {
  */
 export function playbackOrPublicVideoFilter() {
   return {
-    OR: [{ megaAccountId: null }, playbackReadyVideoFilter()],
+    OR: [{ megaAccountId: null, ownerUserId: null }, playbackReadyVideoFilter()],
   };
 }
 
@@ -59,7 +59,7 @@ export function playbackOrPublicSql(alias = 'v'): Prisma.Sql {
     throw new Error('Invalid SQL alias');
   }
   const a = Prisma.raw(`"${alias}"`);
-  return Prisma.sql`(${a}."megaAccountId" IS NULL OR EXISTS (SELECT 1 FROM "VinovoMapping" AS vm WHERE vm."videoId" = ${a}."id" AND vm."status" = 'COMPLETED' AND vm."vinovoFilecode" IS NOT NULL AND vm."embedUrl" IS NOT NULL))`;
+  return Prisma.sql`(${a}."megaAccountId" IS NULL AND ${a}."ownerUserId" IS NULL OR EXISTS (SELECT 1 FROM "VinovoMapping" AS vm WHERE vm."videoId" = ${a}."id" AND vm."status" = 'COMPLETED' AND vm."vinovoFilecode" IS NOT NULL AND vm."embedUrl" IS NOT NULL))`;
 }
 
 export function isPlaybackReadyMapping(mapping: {
@@ -108,6 +108,8 @@ export function notReadyMessage(status: VinovoMappingStatus | string): string {
       return 'Migration to VINOVO failed. Retry failed uploads from Settings.';
     case 'MISSING':
       return 'The VINOVO copy is missing and will be re-uploaded. Playback returns once the new copy is ready.';
+    case 'HIDDEN':
+      return 'This video is hidden from your library. Its files remain on MEGA and VINOVO.';
     case 'COMPLETED':
       return 'This video is marked complete but has no playable VINOVO link yet.';
     default:

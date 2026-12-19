@@ -22,8 +22,18 @@ export type VinovoSyncStateModel = runtime.Types.Result.DefaultSelection<Prisma.
 
 export type AggregateVinovoSyncState = {
   _count: VinovoSyncStateCountAggregateOutputType | null
+  _avg: VinovoSyncStateAvgAggregateOutputType | null
+  _sum: VinovoSyncStateSumAggregateOutputType | null
   _min: VinovoSyncStateMinAggregateOutputType | null
   _max: VinovoSyncStateMaxAggregateOutputType | null
+}
+
+export type VinovoSyncStateAvgAggregateOutputType = {
+  lastImportCount: number | null
+}
+
+export type VinovoSyncStateSumAggregateOutputType = {
+  lastImportCount: number | null
 }
 
 export type VinovoSyncStateMinAggregateOutputType = {
@@ -32,6 +42,8 @@ export type VinovoSyncStateMinAggregateOutputType = {
   startedAt: Date | null
   lastScanAt: Date | null
   lastSyncAt: Date | null
+  lastAutoSyncAt: Date | null
+  lastSyncSummary: string | null
   lastError: string | null
   lastErrorAt: Date | null
   accountEmail: string | null
@@ -40,6 +52,11 @@ export type VinovoSyncStateMinAggregateOutputType = {
   accountCheckedAt: Date | null
   accountError: string | null
   accountErrorAt: Date | null
+  encryptedApiKey: string | null
+  apiKeyHint: string | null
+  connectedAt: Date | null
+  lastImportAt: Date | null
+  lastImportCount: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -50,6 +67,8 @@ export type VinovoSyncStateMaxAggregateOutputType = {
   startedAt: Date | null
   lastScanAt: Date | null
   lastSyncAt: Date | null
+  lastAutoSyncAt: Date | null
+  lastSyncSummary: string | null
   lastError: string | null
   lastErrorAt: Date | null
   accountEmail: string | null
@@ -58,6 +77,11 @@ export type VinovoSyncStateMaxAggregateOutputType = {
   accountCheckedAt: Date | null
   accountError: string | null
   accountErrorAt: Date | null
+  encryptedApiKey: string | null
+  apiKeyHint: string | null
+  connectedAt: Date | null
+  lastImportAt: Date | null
+  lastImportCount: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -68,6 +92,8 @@ export type VinovoSyncStateCountAggregateOutputType = {
   startedAt: number
   lastScanAt: number
   lastSyncAt: number
+  lastAutoSyncAt: number
+  lastSyncSummary: number
   lastError: number
   lastErrorAt: number
   accountEmail: number
@@ -76,11 +102,24 @@ export type VinovoSyncStateCountAggregateOutputType = {
   accountCheckedAt: number
   accountError: number
   accountErrorAt: number
+  encryptedApiKey: number
+  apiKeyHint: number
+  connectedAt: number
+  lastImportAt: number
+  lastImportCount: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
+
+export type VinovoSyncStateAvgAggregateInputType = {
+  lastImportCount?: true
+}
+
+export type VinovoSyncStateSumAggregateInputType = {
+  lastImportCount?: true
+}
 
 export type VinovoSyncStateMinAggregateInputType = {
   userId?: true
@@ -88,6 +127,8 @@ export type VinovoSyncStateMinAggregateInputType = {
   startedAt?: true
   lastScanAt?: true
   lastSyncAt?: true
+  lastAutoSyncAt?: true
+  lastSyncSummary?: true
   lastError?: true
   lastErrorAt?: true
   accountEmail?: true
@@ -96,6 +137,11 @@ export type VinovoSyncStateMinAggregateInputType = {
   accountCheckedAt?: true
   accountError?: true
   accountErrorAt?: true
+  encryptedApiKey?: true
+  apiKeyHint?: true
+  connectedAt?: true
+  lastImportAt?: true
+  lastImportCount?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -106,6 +152,8 @@ export type VinovoSyncStateMaxAggregateInputType = {
   startedAt?: true
   lastScanAt?: true
   lastSyncAt?: true
+  lastAutoSyncAt?: true
+  lastSyncSummary?: true
   lastError?: true
   lastErrorAt?: true
   accountEmail?: true
@@ -114,6 +162,11 @@ export type VinovoSyncStateMaxAggregateInputType = {
   accountCheckedAt?: true
   accountError?: true
   accountErrorAt?: true
+  encryptedApiKey?: true
+  apiKeyHint?: true
+  connectedAt?: true
+  lastImportAt?: true
+  lastImportCount?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -124,6 +177,8 @@ export type VinovoSyncStateCountAggregateInputType = {
   startedAt?: true
   lastScanAt?: true
   lastSyncAt?: true
+  lastAutoSyncAt?: true
+  lastSyncSummary?: true
   lastError?: true
   lastErrorAt?: true
   accountEmail?: true
@@ -132,6 +187,11 @@ export type VinovoSyncStateCountAggregateInputType = {
   accountCheckedAt?: true
   accountError?: true
   accountErrorAt?: true
+  encryptedApiKey?: true
+  apiKeyHint?: true
+  connectedAt?: true
+  lastImportAt?: true
+  lastImportCount?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -175,6 +235,18 @@ export type VinovoSyncStateAggregateArgs<ExtArgs extends runtime.Types.Extension
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: VinovoSyncStateAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: VinovoSyncStateSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: VinovoSyncStateMinAggregateInputType
@@ -205,6 +277,8 @@ export type VinovoSyncStateGroupByArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   _count?: VinovoSyncStateCountAggregateInputType | true
+  _avg?: VinovoSyncStateAvgAggregateInputType
+  _sum?: VinovoSyncStateSumAggregateInputType
   _min?: VinovoSyncStateMinAggregateInputType
   _max?: VinovoSyncStateMaxAggregateInputType
 }
@@ -215,6 +289,8 @@ export type VinovoSyncStateGroupByOutputType = {
   startedAt: Date | null
   lastScanAt: Date | null
   lastSyncAt: Date | null
+  lastAutoSyncAt: Date | null
+  lastSyncSummary: string | null
   lastError: string | null
   lastErrorAt: Date | null
   accountEmail: string | null
@@ -223,9 +299,16 @@ export type VinovoSyncStateGroupByOutputType = {
   accountCheckedAt: Date | null
   accountError: string | null
   accountErrorAt: Date | null
+  encryptedApiKey: string | null
+  apiKeyHint: string | null
+  connectedAt: Date | null
+  lastImportAt: Date | null
+  lastImportCount: number | null
   createdAt: Date
   updatedAt: Date
   _count: VinovoSyncStateCountAggregateOutputType | null
+  _avg: VinovoSyncStateAvgAggregateOutputType | null
+  _sum: VinovoSyncStateSumAggregateOutputType | null
   _min: VinovoSyncStateMinAggregateOutputType | null
   _max: VinovoSyncStateMaxAggregateOutputType | null
 }
@@ -254,6 +337,8 @@ export type VinovoSyncStateWhereInput = {
   startedAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
   lastScanAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
   lastSyncAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  lastAutoSyncAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  lastSyncSummary?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
   lastError?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
   lastErrorAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
   accountEmail?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
@@ -262,6 +347,11 @@ export type VinovoSyncStateWhereInput = {
   accountCheckedAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
   accountError?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
   accountErrorAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  encryptedApiKey?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
+  apiKeyHint?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
+  connectedAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  lastImportAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  lastImportCount?: Prisma.IntNullableFilter<"VinovoSyncState"> | number | null
   createdAt?: Prisma.DateTimeFilter<"VinovoSyncState"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"VinovoSyncState"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -273,6 +363,8 @@ export type VinovoSyncStateOrderByWithRelationInput = {
   startedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastScanAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastSyncAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastAutoSyncAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSyncSummary?: Prisma.SortOrderInput | Prisma.SortOrder
   lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   lastErrorAt?: Prisma.SortOrderInput | Prisma.SortOrder
   accountEmail?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -281,6 +373,11 @@ export type VinovoSyncStateOrderByWithRelationInput = {
   accountCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   accountError?: Prisma.SortOrderInput | Prisma.SortOrder
   accountErrorAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  encryptedApiKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  apiKeyHint?: Prisma.SortOrderInput | Prisma.SortOrder
+  connectedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastImportAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastImportCount?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -295,6 +392,8 @@ export type VinovoSyncStateWhereUniqueInput = Prisma.AtLeast<{
   startedAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
   lastScanAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
   lastSyncAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  lastAutoSyncAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  lastSyncSummary?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
   lastError?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
   lastErrorAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
   accountEmail?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
@@ -303,6 +402,11 @@ export type VinovoSyncStateWhereUniqueInput = Prisma.AtLeast<{
   accountCheckedAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
   accountError?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
   accountErrorAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  encryptedApiKey?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
+  apiKeyHint?: Prisma.StringNullableFilter<"VinovoSyncState"> | string | null
+  connectedAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  lastImportAt?: Prisma.DateTimeNullableFilter<"VinovoSyncState"> | Date | string | null
+  lastImportCount?: Prisma.IntNullableFilter<"VinovoSyncState"> | number | null
   createdAt?: Prisma.DateTimeFilter<"VinovoSyncState"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"VinovoSyncState"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -314,6 +418,8 @@ export type VinovoSyncStateOrderByWithAggregationInput = {
   startedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastScanAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastSyncAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastAutoSyncAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSyncSummary?: Prisma.SortOrderInput | Prisma.SortOrder
   lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   lastErrorAt?: Prisma.SortOrderInput | Prisma.SortOrder
   accountEmail?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -322,11 +428,18 @@ export type VinovoSyncStateOrderByWithAggregationInput = {
   accountCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   accountError?: Prisma.SortOrderInput | Prisma.SortOrder
   accountErrorAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  encryptedApiKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  apiKeyHint?: Prisma.SortOrderInput | Prisma.SortOrder
+  connectedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastImportAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastImportCount?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.VinovoSyncStateCountOrderByAggregateInput
+  _avg?: Prisma.VinovoSyncStateAvgOrderByAggregateInput
   _max?: Prisma.VinovoSyncStateMaxOrderByAggregateInput
   _min?: Prisma.VinovoSyncStateMinOrderByAggregateInput
+  _sum?: Prisma.VinovoSyncStateSumOrderByAggregateInput
 }
 
 export type VinovoSyncStateScalarWhereWithAggregatesInput = {
@@ -338,6 +451,8 @@ export type VinovoSyncStateScalarWhereWithAggregatesInput = {
   startedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
   lastScanAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
   lastSyncAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
+  lastAutoSyncAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
+  lastSyncSummary?: Prisma.StringNullableWithAggregatesFilter<"VinovoSyncState"> | string | null
   lastError?: Prisma.StringNullableWithAggregatesFilter<"VinovoSyncState"> | string | null
   lastErrorAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
   accountEmail?: Prisma.StringNullableWithAggregatesFilter<"VinovoSyncState"> | string | null
@@ -346,6 +461,11 @@ export type VinovoSyncStateScalarWhereWithAggregatesInput = {
   accountCheckedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
   accountError?: Prisma.StringNullableWithAggregatesFilter<"VinovoSyncState"> | string | null
   accountErrorAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
+  encryptedApiKey?: Prisma.StringNullableWithAggregatesFilter<"VinovoSyncState"> | string | null
+  apiKeyHint?: Prisma.StringNullableWithAggregatesFilter<"VinovoSyncState"> | string | null
+  connectedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
+  lastImportAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VinovoSyncState"> | Date | string | null
+  lastImportCount?: Prisma.IntNullableWithAggregatesFilter<"VinovoSyncState"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"VinovoSyncState"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"VinovoSyncState"> | Date | string
 }
@@ -355,6 +475,8 @@ export type VinovoSyncStateCreateInput = {
   startedAt?: Date | string | null
   lastScanAt?: Date | string | null
   lastSyncAt?: Date | string | null
+  lastAutoSyncAt?: Date | string | null
+  lastSyncSummary?: string | null
   lastError?: string | null
   lastErrorAt?: Date | string | null
   accountEmail?: string | null
@@ -363,6 +485,11 @@ export type VinovoSyncStateCreateInput = {
   accountCheckedAt?: Date | string | null
   accountError?: string | null
   accountErrorAt?: Date | string | null
+  encryptedApiKey?: string | null
+  apiKeyHint?: string | null
+  connectedAt?: Date | string | null
+  lastImportAt?: Date | string | null
+  lastImportCount?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutVinovoSyncStateInput
@@ -374,6 +501,8 @@ export type VinovoSyncStateUncheckedCreateInput = {
   startedAt?: Date | string | null
   lastScanAt?: Date | string | null
   lastSyncAt?: Date | string | null
+  lastAutoSyncAt?: Date | string | null
+  lastSyncSummary?: string | null
   lastError?: string | null
   lastErrorAt?: Date | string | null
   accountEmail?: string | null
@@ -382,6 +511,11 @@ export type VinovoSyncStateUncheckedCreateInput = {
   accountCheckedAt?: Date | string | null
   accountError?: string | null
   accountErrorAt?: Date | string | null
+  encryptedApiKey?: string | null
+  apiKeyHint?: string | null
+  connectedAt?: Date | string | null
+  lastImportAt?: Date | string | null
+  lastImportCount?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -391,6 +525,8 @@ export type VinovoSyncStateUpdateInput = {
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastScanAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAutoSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -399,6 +535,11 @@ export type VinovoSyncStateUpdateInput = {
   accountCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  encryptedApiKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  apiKeyHint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutVinovoSyncStateNestedInput
@@ -410,6 +551,8 @@ export type VinovoSyncStateUncheckedUpdateInput = {
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastScanAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAutoSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -418,6 +561,11 @@ export type VinovoSyncStateUncheckedUpdateInput = {
   accountCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  encryptedApiKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  apiKeyHint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -428,6 +576,8 @@ export type VinovoSyncStateCreateManyInput = {
   startedAt?: Date | string | null
   lastScanAt?: Date | string | null
   lastSyncAt?: Date | string | null
+  lastAutoSyncAt?: Date | string | null
+  lastSyncSummary?: string | null
   lastError?: string | null
   lastErrorAt?: Date | string | null
   accountEmail?: string | null
@@ -436,6 +586,11 @@ export type VinovoSyncStateCreateManyInput = {
   accountCheckedAt?: Date | string | null
   accountError?: string | null
   accountErrorAt?: Date | string | null
+  encryptedApiKey?: string | null
+  apiKeyHint?: string | null
+  connectedAt?: Date | string | null
+  lastImportAt?: Date | string | null
+  lastImportCount?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -445,6 +600,8 @@ export type VinovoSyncStateUpdateManyMutationInput = {
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastScanAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAutoSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -453,6 +610,11 @@ export type VinovoSyncStateUpdateManyMutationInput = {
   accountCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  encryptedApiKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  apiKeyHint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -463,6 +625,8 @@ export type VinovoSyncStateUncheckedUpdateManyInput = {
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastScanAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAutoSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -471,6 +635,11 @@ export type VinovoSyncStateUncheckedUpdateManyInput = {
   accountCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  encryptedApiKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  apiKeyHint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -486,6 +655,8 @@ export type VinovoSyncStateCountOrderByAggregateInput = {
   startedAt?: Prisma.SortOrder
   lastScanAt?: Prisma.SortOrder
   lastSyncAt?: Prisma.SortOrder
+  lastAutoSyncAt?: Prisma.SortOrder
+  lastSyncSummary?: Prisma.SortOrder
   lastError?: Prisma.SortOrder
   lastErrorAt?: Prisma.SortOrder
   accountEmail?: Prisma.SortOrder
@@ -494,8 +665,17 @@ export type VinovoSyncStateCountOrderByAggregateInput = {
   accountCheckedAt?: Prisma.SortOrder
   accountError?: Prisma.SortOrder
   accountErrorAt?: Prisma.SortOrder
+  encryptedApiKey?: Prisma.SortOrder
+  apiKeyHint?: Prisma.SortOrder
+  connectedAt?: Prisma.SortOrder
+  lastImportAt?: Prisma.SortOrder
+  lastImportCount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type VinovoSyncStateAvgOrderByAggregateInput = {
+  lastImportCount?: Prisma.SortOrder
 }
 
 export type VinovoSyncStateMaxOrderByAggregateInput = {
@@ -504,6 +684,8 @@ export type VinovoSyncStateMaxOrderByAggregateInput = {
   startedAt?: Prisma.SortOrder
   lastScanAt?: Prisma.SortOrder
   lastSyncAt?: Prisma.SortOrder
+  lastAutoSyncAt?: Prisma.SortOrder
+  lastSyncSummary?: Prisma.SortOrder
   lastError?: Prisma.SortOrder
   lastErrorAt?: Prisma.SortOrder
   accountEmail?: Prisma.SortOrder
@@ -512,6 +694,11 @@ export type VinovoSyncStateMaxOrderByAggregateInput = {
   accountCheckedAt?: Prisma.SortOrder
   accountError?: Prisma.SortOrder
   accountErrorAt?: Prisma.SortOrder
+  encryptedApiKey?: Prisma.SortOrder
+  apiKeyHint?: Prisma.SortOrder
+  connectedAt?: Prisma.SortOrder
+  lastImportAt?: Prisma.SortOrder
+  lastImportCount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -522,6 +709,8 @@ export type VinovoSyncStateMinOrderByAggregateInput = {
   startedAt?: Prisma.SortOrder
   lastScanAt?: Prisma.SortOrder
   lastSyncAt?: Prisma.SortOrder
+  lastAutoSyncAt?: Prisma.SortOrder
+  lastSyncSummary?: Prisma.SortOrder
   lastError?: Prisma.SortOrder
   lastErrorAt?: Prisma.SortOrder
   accountEmail?: Prisma.SortOrder
@@ -530,8 +719,17 @@ export type VinovoSyncStateMinOrderByAggregateInput = {
   accountCheckedAt?: Prisma.SortOrder
   accountError?: Prisma.SortOrder
   accountErrorAt?: Prisma.SortOrder
+  encryptedApiKey?: Prisma.SortOrder
+  apiKeyHint?: Prisma.SortOrder
+  connectedAt?: Prisma.SortOrder
+  lastImportAt?: Prisma.SortOrder
+  lastImportCount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type VinovoSyncStateSumOrderByAggregateInput = {
+  lastImportCount?: Prisma.SortOrder
 }
 
 export type VinovoSyncStateCreateNestedOneWithoutUserInput = {
@@ -571,6 +769,8 @@ export type VinovoSyncStateCreateWithoutUserInput = {
   startedAt?: Date | string | null
   lastScanAt?: Date | string | null
   lastSyncAt?: Date | string | null
+  lastAutoSyncAt?: Date | string | null
+  lastSyncSummary?: string | null
   lastError?: string | null
   lastErrorAt?: Date | string | null
   accountEmail?: string | null
@@ -579,6 +779,11 @@ export type VinovoSyncStateCreateWithoutUserInput = {
   accountCheckedAt?: Date | string | null
   accountError?: string | null
   accountErrorAt?: Date | string | null
+  encryptedApiKey?: string | null
+  apiKeyHint?: string | null
+  connectedAt?: Date | string | null
+  lastImportAt?: Date | string | null
+  lastImportCount?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -588,6 +793,8 @@ export type VinovoSyncStateUncheckedCreateWithoutUserInput = {
   startedAt?: Date | string | null
   lastScanAt?: Date | string | null
   lastSyncAt?: Date | string | null
+  lastAutoSyncAt?: Date | string | null
+  lastSyncSummary?: string | null
   lastError?: string | null
   lastErrorAt?: Date | string | null
   accountEmail?: string | null
@@ -596,6 +803,11 @@ export type VinovoSyncStateUncheckedCreateWithoutUserInput = {
   accountCheckedAt?: Date | string | null
   accountError?: string | null
   accountErrorAt?: Date | string | null
+  encryptedApiKey?: string | null
+  apiKeyHint?: string | null
+  connectedAt?: Date | string | null
+  lastImportAt?: Date | string | null
+  lastImportCount?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -621,6 +833,8 @@ export type VinovoSyncStateUpdateWithoutUserInput = {
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastScanAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAutoSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -629,6 +843,11 @@ export type VinovoSyncStateUpdateWithoutUserInput = {
   accountCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  encryptedApiKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  apiKeyHint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -638,6 +857,8 @@ export type VinovoSyncStateUncheckedUpdateWithoutUserInput = {
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastScanAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastAutoSyncAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -646,6 +867,11 @@ export type VinovoSyncStateUncheckedUpdateWithoutUserInput = {
   accountCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   accountError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accountErrorAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  encryptedApiKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  apiKeyHint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastImportCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -658,6 +884,8 @@ export type VinovoSyncStateSelect<ExtArgs extends runtime.Types.Extensions.Inter
   startedAt?: boolean
   lastScanAt?: boolean
   lastSyncAt?: boolean
+  lastAutoSyncAt?: boolean
+  lastSyncSummary?: boolean
   lastError?: boolean
   lastErrorAt?: boolean
   accountEmail?: boolean
@@ -666,6 +894,11 @@ export type VinovoSyncStateSelect<ExtArgs extends runtime.Types.Extensions.Inter
   accountCheckedAt?: boolean
   accountError?: boolean
   accountErrorAt?: boolean
+  encryptedApiKey?: boolean
+  apiKeyHint?: boolean
+  connectedAt?: boolean
+  lastImportAt?: boolean
+  lastImportCount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -677,6 +910,8 @@ export type VinovoSyncStateSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   startedAt?: boolean
   lastScanAt?: boolean
   lastSyncAt?: boolean
+  lastAutoSyncAt?: boolean
+  lastSyncSummary?: boolean
   lastError?: boolean
   lastErrorAt?: boolean
   accountEmail?: boolean
@@ -685,6 +920,11 @@ export type VinovoSyncStateSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   accountCheckedAt?: boolean
   accountError?: boolean
   accountErrorAt?: boolean
+  encryptedApiKey?: boolean
+  apiKeyHint?: boolean
+  connectedAt?: boolean
+  lastImportAt?: boolean
+  lastImportCount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -696,6 +936,8 @@ export type VinovoSyncStateSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   startedAt?: boolean
   lastScanAt?: boolean
   lastSyncAt?: boolean
+  lastAutoSyncAt?: boolean
+  lastSyncSummary?: boolean
   lastError?: boolean
   lastErrorAt?: boolean
   accountEmail?: boolean
@@ -704,6 +946,11 @@ export type VinovoSyncStateSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   accountCheckedAt?: boolean
   accountError?: boolean
   accountErrorAt?: boolean
+  encryptedApiKey?: boolean
+  apiKeyHint?: boolean
+  connectedAt?: boolean
+  lastImportAt?: boolean
+  lastImportCount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -715,6 +962,8 @@ export type VinovoSyncStateSelectScalar = {
   startedAt?: boolean
   lastScanAt?: boolean
   lastSyncAt?: boolean
+  lastAutoSyncAt?: boolean
+  lastSyncSummary?: boolean
   lastError?: boolean
   lastErrorAt?: boolean
   accountEmail?: boolean
@@ -723,11 +972,16 @@ export type VinovoSyncStateSelectScalar = {
   accountCheckedAt?: boolean
   accountError?: boolean
   accountErrorAt?: boolean
+  encryptedApiKey?: boolean
+  apiKeyHint?: boolean
+  connectedAt?: boolean
+  lastImportAt?: boolean
+  lastImportCount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type VinovoSyncStateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"userId" | "paused" | "startedAt" | "lastScanAt" | "lastSyncAt" | "lastError" | "lastErrorAt" | "accountEmail" | "accountBalance" | "accountStorageUsed" | "accountCheckedAt" | "accountError" | "accountErrorAt" | "createdAt" | "updatedAt", ExtArgs["result"]["vinovoSyncState"]>
+export type VinovoSyncStateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"userId" | "paused" | "startedAt" | "lastScanAt" | "lastSyncAt" | "lastAutoSyncAt" | "lastSyncSummary" | "lastError" | "lastErrorAt" | "accountEmail" | "accountBalance" | "accountStorageUsed" | "accountCheckedAt" | "accountError" | "accountErrorAt" | "encryptedApiKey" | "apiKeyHint" | "connectedAt" | "lastImportAt" | "lastImportCount" | "createdAt" | "updatedAt", ExtArgs["result"]["vinovoSyncState"]>
 export type VinovoSyncStateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -753,6 +1007,11 @@ export type $VinovoSyncStatePayload<ExtArgs extends runtime.Types.Extensions.Int
     startedAt: Date | null
     lastScanAt: Date | null
     lastSyncAt: Date | null
+    lastAutoSyncAt: Date | null
+    /**
+     * JSON summary of the last synchronization run (checked/differences/...)
+     */
+    lastSyncSummary: string | null
     lastError: string | null
     lastErrorAt: Date | null
     /**
@@ -764,6 +1023,26 @@ export type $VinovoSyncStatePayload<ExtArgs extends runtime.Types.Extensions.Int
     accountCheckedAt: Date | null
     accountError: string | null
     accountErrorAt: Date | null
+    /**
+     * Per-user VINOVO API key, AES-256-GCM encrypted at rest
+     * ("v1.<base64url(iv|ct|tag)>", same envelope as MEGA secrets).
+     * Null = not connected. Never sent to the client; only apiKeyHint
+     * (masked last-4) leaves the server.
+     */
+    encryptedApiKey: string | null
+    /**
+     * Masked hint for display, e.g. "••••a1b2". Never reversible.
+     */
+    apiKeyHint: string | null
+    /**
+     * When a key was last verified against VINOVO and saved.
+     */
+    connectedAt: Date | null
+    /**
+     * Last VINOVO library import (file/list reconciliation) outcome.
+     */
+    lastImportAt: Date | null
+    lastImportCount: number | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["vinovoSyncState"]>
@@ -1195,6 +1474,8 @@ export interface VinovoSyncStateFieldRefs {
   readonly startedAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
   readonly lastScanAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
   readonly lastSyncAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
+  readonly lastAutoSyncAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
+  readonly lastSyncSummary: Prisma.FieldRef<"VinovoSyncState", 'String'>
   readonly lastError: Prisma.FieldRef<"VinovoSyncState", 'String'>
   readonly lastErrorAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
   readonly accountEmail: Prisma.FieldRef<"VinovoSyncState", 'String'>
@@ -1203,6 +1484,11 @@ export interface VinovoSyncStateFieldRefs {
   readonly accountCheckedAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
   readonly accountError: Prisma.FieldRef<"VinovoSyncState", 'String'>
   readonly accountErrorAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
+  readonly encryptedApiKey: Prisma.FieldRef<"VinovoSyncState", 'String'>
+  readonly apiKeyHint: Prisma.FieldRef<"VinovoSyncState", 'String'>
+  readonly connectedAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
+  readonly lastImportAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
+  readonly lastImportCount: Prisma.FieldRef<"VinovoSyncState", 'Int'>
   readonly createdAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"VinovoSyncState", 'DateTime'>
 }

@@ -49,6 +49,9 @@ import type {
   VinovoFileCheckEntry,
   VinovoFileImageEntry,
   VinovoFileInfoEntry,
+  VinovoFileListEntry,
+  VinovoFileListResult,
+  VinovoFolderListResult,
   VinovoRemoteSlots,
   VinovoRemoteUploadEntry,
   VinovoRemoteUploadResult,
@@ -923,6 +926,179 @@ export class VinovoClient {
       });
     }
     return out;
+  }
+
+  private parseFileListEntries(rows: unknown): VinovoFileListEntry[] {
+    if (!Array.isArray(rows)) return [];
+    const out: VinovoFileListEntry[] = [];
+    for (const entry of rows) {
+      if (!isRecord(entry)) continue;
+      const filecode = stringValue(entry.filecode ?? entry.file_code);
+      if (!filecode) continue;
+      const rawStatus = entry.status;
+      const status =
+        typeof rawStatus === 'number'
+          ? rawStatus
+          : typeof rawStatus === 'string'
+            ? rawStatus
+            : null;
+      const image = (v: unknown): string | null =>
+        typeof v === 'string' && isAllowedVinovoImageUrl(v) ? v.trim() : null;
+      out.push({
+        filecode,
+        status,
+        canplay: truthyFlag(entry.canplay),
+        title: optionalString(entry.title),
+        size: optionalString(entry.size),
+        length: optionalString(entry.length),
+        views: optionalString(entry.views),
+        uploaded: optionalString(entry.uploaded),
+        singleImg: image(entry.single_img),
+        splashImg: image(entry.splash_img),
+      });
+    }
+    return out;
+  }
+
+  /** GET /file/list — documented file listing (max 200 per page). */
+  async fileList(
+    opts?: { page?: number; perPage?: number; searchTerm?: string; fldId?: string; signal?: AbortSignal },
+  ): Promise<VinovoFileListResult> {
+    const query: Record<string, string> = {
+      page: String(Math.max(1, Math.floor(opts?.page ?? 1))),
+      per_page: String(Math.min(200, Math.max(1, Math.floor(opts?.perPage ?? 50)))),
+    };
+    if (opts?.searchTerm?.trim()) query.search_term = opts.searchTerm.trim().slice(0, 120);
+    if (opts?.fldId && /^\d+$/.test(opts.fldId)) query.fld_id = opts.fldId;
+    const json = await this.requestJson('file/list', query, opts?.signal);
+    const payload = unwrapEnvelope(json, 'file list');
+    const record = isRecord(payload) ? payload : {};
+    return {
+      files: this.parseFileListEntries(record.files),
+      totalPages: parseHttpStatusValue(record.total_pages),
+      resultsTotal: parseHttpStatusValue(record.results_total ?? record.results),
+    };
+  }
+
+  /** GET /file/rename?file_code=…&title=… — renames the VINOVO title. */
+  async fileRename(
+    filecode: string,
+    title: string,
+    opts?: { signal?: AbortSignal },
+  ): Promise<void> {
+    if (!isValidVinovoFilecode(filecode)) {
+      throw new VinovoError('invalid_url', 'Invalid file code.', { retryable: false });
+    }
+    const cleaned = title.replace(/[\r\n]/g, ' ').trim().slice(0, 240);
+    if (!cleaned) {
+      throw new VinovoError('invalid_url', 'The new display title is invalid.', { retryable: false });
+    }
+    const json = await this.requestJson(
+      'file/rename',
+      { file_code: filecode, title: cleaned },
+      opts?.signal,
+    );
+    const payload = unwrapEnvelope(json, 'file rename');
+    if (payload !== true && payload !== 'true' && payload !== 1 && payload !== '1') {
+      throw new VinovoError('bad_response', 'VINOVO did not confirm the rename.', {
+        retryable: false,
+      });
+    }
+  }
+
+  /** GET /file/move?file_code=…&fld_id=… */
+  async fileMove(
+    filecode: string,
+    fldId: string,
+    opts?: { signal?: AbortSignal },
+  ): Promise<void> {
+    if (!isValidVinovoFilecode(filecode)) {
+      throw new VinovoError('invalid_url', 'Invalid file code.', { retryable: false });
+    }
+    if (!/^\d+$/.test(fldId)) {
+      throw new VinovoError('invalid_url', 'Invalid folder id.', { retryable: false });
+    }
+    const json = await this.requestJson(
+      'file/move',
+      { file_code: filecode, fld_id: fldId },
+      opts?.signal,
+    );
+    const payload = unwrapEnvelope(json, 'file move');
+    if (payload !== true && payload !== 'true' && payload !== 1 && payload !== '1') {
+      throw new VinovoError('bad_response', 'VINOVO did not confirm the move.', {
+        retryable: false,
+      });
+    }
+  }
+
+  /** GET /folder/rename?fld_id=…&name=… */
+  async renameFolder(
+    fldId: string,
+    name: string,
+    opts?: { signal?: AbortSignal },
+  ): Promise<void> {
+    if (!/^\d+$/.test(fldId) || fldId === '0') {
+      throw new VinovoError('invalid_url', 'Invalid folder id.', { retryable: false });
+    }
+    const cleaned = name.replace(/[\r\n]/g, ' ').trim().slice(0, 120);
+    if (!cleaned) {
+      throw new VinovoError('invalid_url', 'Folder name is invalid.', { retryable: false });
+    }
+    const json = await this.requestJson(
+      'folder/rename',
+      { fld_id: fldId, name: cleaned },
+      opts?.signal,
+    );
+    const payload = unwrapEnvelope(json, 'folder rename');
+    if (payload !== true && payload !== 'true' && payload !== 1 && payload !== '1') {
+      throw new VinovoError('bad_response', 'VINOVO did not confirm the folder rename.', {
+        retryable: false,
+      });
+    }
+  }
+
+  /** GET /folder/list — folders and files in a folder (0 = root). */
+  async folderList(
+    opts?: { fldId?: string; page?: number; perPage?: number; signal?: AbortSignal },
+  ): Promise<VinovoFolderListResult> {
+    const query: Record<string, string> = {
+      fld_id: opts?.fldId && /^\d+$/.test(opts.fldId) ? opts.fldId : '0',
+      page: String(Math.max(1, Math.floor(opts?.page ?? 1))),
+      per_page: String(Math.min(200, Math.max(1, Math.floor(opts?.perPage ?? 50)))),
+    };
+    const json = await this.requestJson('folder/list', query, opts?.signal);
+    const payload = unwrapEnvelope(json, 'folder list');
+    const record = isRecord(payload) ? payload : {};
+    const folders: Array<{ id: string; name: string }> = [];
+    if (Array.isArray(record.folders)) {
+      for (const f of record.folders) {
+        if (!isRecord(f)) continue;
+        const id = stringValue(f.fld_id);
+        const name = stringValue(f.name);
+        if (id) folders.push({ id, name });
+      }
+    }
+    return { folders, files: this.parseFileListEntries(record.files) };
+  }
+
+  /**
+   * Resolve a fresh VINOVO download link. The API documents download URLs in
+   * file/list responses and canonical /d/<filecode> links; we verify the file
+   * is still active via /file/check and return the canonical HTTPS link.
+   */
+  async freshDownloadUrl(
+    filecode: string,
+    opts?: { signal?: AbortSignal },
+  ): Promise<{ filecode: string; url: string }> {
+    if (!isValidVinovoFilecode(filecode)) {
+      throw new VinovoError('invalid_url', 'Invalid file code.', { retryable: false });
+    }
+    const check = await this.fileCheck([filecode], opts);
+    const entry = check.find((e) => e.filecode === filecode);
+    if (!entry || !entry.active) {
+      throw new VinovoError('permanent', 'The VINOVO copy is not active.', { retryable: false });
+    }
+    return { filecode, url: canonicalVinovoDownloadUrl(filecode) };
   }
 
   /** GET /file/info?file_code=a,b */
