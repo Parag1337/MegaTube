@@ -17,6 +17,7 @@ interface PreviewStats {
   cacheMaxBytes: number;
   oldestPendingAgeMs: number | null;
   currentGenerationVersion: string;
+  supersededFailed: number;
   autoGenerate: boolean;
   paused: boolean;
   current: {
@@ -242,7 +243,8 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
           const r = (data.result ?? {}) as Record<string, number>;
           setNotice(
             `Queued ${r.enqueued ?? 0} job(s). ${r.skippedComplete ?? 0} preview(s) already complete, ` +
-              `${r.alreadyQueued ?? 0} already in the queue.`,
+              `${r.alreadyQueued ?? 0} already in the queue` +
+              `${r.skippedFailed ? `, ${r.skippedFailed} skipped (unsupported or unavailable)` : ''}.`,
           );
         } else if (name === 'retry') {
           const r = (data.result ?? {}) as Record<string, number>;
@@ -371,7 +373,8 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
         <Stat label="Pending" value={stats.pending} />
         <Stat label="Queued" value={stats.queued} />
         <Stat label="Generating" value={stats.generating} />
-        <Stat label="Failed" value={stats.failed} />
+        <Stat label="Failed (current)" value={stats.failed} />
+        <Stat label="Superseded failures" value={stats.supersededFailed} />
         <Stat label="Unsupported" value={stats.unsupported} />
         <Stat label="Preview storage" value={formatBytes(stats.previewBytes)} />
         <Stat label="Cache usage" value={`${formatBytes(stats.cacheBytes)} / ${formatBytes(stats.cacheMaxBytes)}`} />

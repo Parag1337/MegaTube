@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { UserButton, useClerk, useUser } from '@clerk/nextjs';
 import { SearchBar } from '@/components/SearchBar';
 import { RandomThumbnailWatcher } from '@/components/RandomThumbnailWatcher';
+import { getLocationNotifier } from '@/lib/location-notify';
 import { useSessionState, SessionProvider } from '@/components/useSession';
 import { Avatar } from '@/components/ui';
 import { SITE_NAME } from '@/lib/config';
@@ -411,40 +412,14 @@ function ShellInner({
  *
  * Next's App Router does not emit a public navigation event. A same-path
  * query change (/search?q=a -> /search?q=b) does not re-render this layout,
- * so popstate alone is insufficient. Patch the two history methods once and
- * notify subscribers after the URL is applied; popstate covers back/forward.
+ * so popstate alone is insufficient. The shared location notifier
+ * (lib/location-notify) patches the two history methods once and notifies
+ * subscribers from a microtask — never synchronously — because Next
+ * updates history inside its insertion-effect phase, where React forbids
+ * scheduling state updates. Popstate (back/forward) uses the same path.
  */
-type LocationListener = () => void;
-const locationListeners = new Set<LocationListener>();
-let historyPatched = false;
-
-function notifyLocation(): void {
-  for (const listener of locationListeners) listener();
-}
-
-function patchHistory(): void {
-  if (historyPatched || typeof window === 'undefined') return;
-  historyPatched = true;
-  const originalPushState = window.history.pushState.bind(window.history);
-  const originalReplaceState = window.history.replaceState.bind(window.history);
-  window.history.pushState = (...args: Parameters<History['pushState']>) => {
-    originalPushState(...args);
-    notifyLocation();
-  };
-  window.history.replaceState = (...args: Parameters<History['replaceState']>) => {
-    originalReplaceState(...args);
-    notifyLocation();
-  };
-}
-
-function subscribeLocation(callback: LocationListener): () => void {
-  patchHistory();
-  locationListeners.add(callback);
-  window.addEventListener('popstate', callback);
-  return () => {
-    locationListeners.delete(callback);
-    window.removeEventListener('popstate', callback);
-  };
+function subscribeLocation(callback: () => void): () => void {
+  return getLocationNotifier().subscribe(callback);
 }
 
 function getLocationSearch(): string {

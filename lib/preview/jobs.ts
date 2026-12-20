@@ -439,11 +439,15 @@ export async function ensureMissingPreviewJobs(options: EnsureManyOptions): Prom
         result.skippedUnsupported++;
         continue;
       }
-      // failed
-      const due = (job.nextRetryAt?.getTime() ?? 0) <= now;
-      const blocked =
-        autoRetryBlockedError(job.errorCode) || job.attempts >= job.maxAttempts;
-      if (options.forceTerminal || (options.retryEligibleFailed && due && !blocked)) {
+      // failed: an explicit eligible-retry pass (admin Generate) must be
+      // able to resurrect attempts-exhausted transient failures (e.g. the
+      // Dec-16 MEGA outage burned all 3 attempts on 281 videos) — gating
+      // on attempts here made Generate a silent no-op. The requeue below
+      // resets attempts, so the fresh budget still bounds automatic work;
+      // permanently blocked codes stay blocked. Sync/startup reconcile
+      // pass retryEligibleFailed=false and remain unaffected.
+      const blocked = autoRetryBlockedError(job.errorCode);
+      if (options.forceTerminal || (options.retryEligibleFailed && !blocked)) {
         failedKeys.push(key);
         result.enqueued++;
       } else {
@@ -1078,6 +1082,9 @@ export async function retryPreviewJobs(opts: {
   const where: Record<string, unknown> = {
     video: { megaAccount: { userId: opts.userId } },
     kind: 'hover',
+    // Only current-version failures are actionable; superseded rows from
+    // older encoders stay as history and are never resurrected by Retry.
+    generationVersion: previewGenerationVersion(),
     ...(opts.jobIds && opts.jobIds.length > 0
       ? { id: { in: opts.jobIds } }
       : {}),
@@ -1151,6 +1158,9 @@ export interface PreviewLibraryStats {
     stage: string | null;
     startedAt: string | null;
   } | null;
+  /** Failed jobs from superseded generation versions (informational only;
+   *  never counted as actionable current failures). */
+  supersededFailed: number;
   /** Every live generating job (one per worker slot), with real progress. */
   active: Array<{
     jobId: number;
@@ -1173,7 +1183,7 @@ interface JobStatusCount {
 }
 
 /** Number of Prisma read calls a cold statistics refresh performs. */
-export const PREVIEW_STATS_DB_CALLS_PER_REFRESH = 5;
+export const PREVIEW_STATS_DB_CALLS_PER_REFRESH = 6;
 
 /**
  * Real library + disk statistics. Job counts come from PostgreSQL; the
@@ -1208,9 +1218,11 @@ async function loadPreviewLibraryStats(
       where: { megaAccount: { userId }, megaNodeId: { not: null } },
       select: { id: true, megaNodeId: true, fileSize: true },
     }),
+    // Actionable counts are scoped to the CURRENT generation version:
+    // historical rows from older encoders must not inflate pending/failed.
     prisma.previewGenerationJob.groupBy({
       by: ['status'],
-      where: { kind: 'hover', video: { megaAccount: { userId } } },
+      where: { kind: 'hover', generationVersion: version, video: { megaAccount: { userId } } },
       _count: { _all: true },
     }) as unknown as Promise<JobStatusCount[]>,
   ]);
@@ -1237,7 +1249,7 @@ async function loadPreviewLibraryStats(
 
   let oldestPending: Date | null = null;
   const oldest = await prisma.previewGenerationJob.findFirst({
-    where: { kind: 'hover', video: { megaAccount: { userId } }, status: { in: ['pending', 'queued'] } },
+    where: { kind: 'hover', generationVersion: version, video: { megaAccount: { userId } }, status: { in: ['pending', 'queued'] } },
     orderBy: [{ priority: 'desc' }, { queuedAt: 'asc' }],
     select: { queuedAt: true },
   });
@@ -1250,9 +1262,18 @@ async function loadPreviewLibraryStats(
     where: { id: userId },
     select: { previewAutoGenerate: true, previewPaused: true },
   });
+  const supersededFailed = await prisma.previewGenerationJob.count({
+    where: {
+      kind: 'hover',
+      status: 'failed',
+      generationVersion: { not: version },
+      video: { megaAccount: { userId } },
+    },
+  });
   const activeRows = await prisma.previewGenerationJob.findMany({
     where: {
       kind: 'hover',
+      generationVersion: version,
       status: 'generating',
       video: { megaAccount: { userId } },
     },
@@ -1286,6 +1307,7 @@ async function loadPreviewLibraryStats(
     cacheMaxBytes: store.maxBytes,
     oldestPendingAgeMs: oldestPending ? Math.max(0, Date.now() - oldestPending.getTime()) : null,
     currentGenerationVersion: version,
+    supersededFailed,
     autoGenerate: prefs?.previewAutoGenerate ?? true,
     paused: prefs?.previewPaused ?? false,
     current: active
@@ -1330,6 +1352,7 @@ export async function getPreviewFailures(userId: string, limit = 20): Promise<Pr
   const rows = await prisma.previewGenerationJob.findMany({
     where: {
       kind: 'hover',
+      generationVersion: previewGenerationVersion(),
       status: { in: ['failed', 'unsupported'] },
       video: { megaAccount: { userId } },
     },
@@ -1401,6 +1424,7 @@ export async function getPreviewJobsPage(
   const q = opts.q?.trim();
   const where: Record<string, unknown> = {
     kind: 'hover',
+    generationVersion: previewGenerationVersion(),
     video: {
       megaAccount: { userId },
       ...(q
