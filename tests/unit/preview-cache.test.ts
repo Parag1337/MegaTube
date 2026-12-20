@@ -78,8 +78,9 @@ test('sidecar round-trip: write + validated read', async () => {
   const read = await cache.readSidecar(1);
   assert.ok(read);
   assert.equal(read.megaNodeId, 'abc');
-  // No tmp leftovers.
-  assert.ok(!fs.readdirSync(dir).some((n) => n.endsWith('.tmp')));
+  // No tmp leftovers (the `.tmp` work-dir directory itself is expected).
+  assert.ok(!fs.readdirSync(dir).some((n) => n.endsWith('.tmp') && n !== '.tmp'));
+  assert.ok(!fs.readdirSync(cache.previewMetadataDir()).some((n) => n.endsWith('.tmp')));
 });
 
 test('sidecar validator rejects corrupt disk bytes', async () => {
@@ -186,12 +187,13 @@ test('touchPreview: memory-only, throttled, flushed with one sidecar write', asy
   clean();
   writeEntry(7, { lastAccessedAt: '2020-01-01T00:00:00.000Z' });
   cache.__resetPreviewStoreStateForTests();
-  const before = fs.readFileSync(path.join(dir, '7.json'), 'utf8');
+  await cache.readSidecar(7); // migrate the root-layout fixture into .metadata/
+  const before = fs.readFileSync(cache.sidecarPath(7), 'utf8');
   await cache.touchPreview(7);
   assert.equal(cache.pendingPreviewTouchCount(), 1);
   const firstTouch = cache.pendingPreviewTouchAt(7);
   assert.ok(firstTouch !== null);
-  assert.equal(fs.readFileSync(path.join(dir, '7.json'), 'utf8'), before, 'no write on access');
+  assert.equal(fs.readFileSync(cache.sidecarPath(7), 'utf8'), before, 'no write on access');
 
   // Within the throttle window a second access updates nothing.
   process.env.PREVIEW_TOUCH_INTERVAL_MS = '60000';
@@ -205,7 +207,7 @@ test('touchPreview: memory-only, throttled, flushed with one sidecar write', asy
   const written = await cache.flushPreviewAccessTimes();
   assert.equal(written, 1);
   assert.equal(cache.pendingPreviewTouchCount(), 0);
-  const after = JSON.parse(fs.readFileSync(path.join(dir, '7.json'), 'utf8')) as {
+  const after = JSON.parse(fs.readFileSync(cache.sidecarPath(7), 'utf8')) as {
     lastAccessedAt: string;
   };
   assert.ok(Date.parse(after.lastAccessedAt) > Date.parse('2020-01-01T00:00:00.000Z'));

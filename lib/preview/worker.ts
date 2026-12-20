@@ -39,8 +39,10 @@ import {
   failPreviewJob,
   heartbeatPreviewJob,
   previewHoverArtifactValid,
+  reconcileAllPreviewJobs,
   recoverExpiredPreviewLeases,
   setPreviewJobStage,
+  updatePreviewJobProgress,
   sourceFingerprintFor,
   type ClaimedJob,
   type PreviewJobErrorCode,
@@ -51,6 +53,7 @@ import {
   previewJobHeartbeatMs,
   previewJobLeaseMs,
   previewJobPollMs,
+  previewMaxConcurrent,
   previewWorkerDisabled,
 } from './config';
 
@@ -67,21 +70,20 @@ function workerId(): string {
   return globalForWorker.__megaPreviewWorkerId;
 }
 
-let running = false;
 let shuttingDown = false;
-let pollTimer: ReturnType<typeof setTimeout> | null = null;
-let activeRun: { controller: AbortController; reason: 'deadline' | 'lease_lost' | 'shutdown' | null } | null =
-  null;
+const activeRuns = new Set<{
+  controller: AbortController;
+  reason: 'deadline' | 'lease_lost' | 'shutdown' | null;
+}>();
 
 /** Test/diagnostic: is the worker loop currently executing a job? */
 export function previewWorkerBusy(): boolean {
-  return running;
+  return activeRuns.size > 0;
 }
 
 /** Test/diagnostic: stop the loop between test cases. */
 export function stopPreviewWorkerForTests(): void {
-  if (pollTimer) clearTimeout(pollTimer);
-  pollTimer = null;
+  activeRuns.clear();
   shuttingDown = false;
   globalForWorker.__megaPreviewWorkerStarted = false;
 }
@@ -93,13 +95,9 @@ export function stopPreviewWorkerForTests(): void {
  */
 export function stopPreviewWorker(): void {
   shuttingDown = true;
-  if (pollTimer) {
-    clearTimeout(pollTimer);
-    pollTimer = null;
-  }
-  if (activeRun) {
-    activeRun.reason = 'shutdown';
-    activeRun.controller.abort(new Error('preview job aborted by worker shutdown'));
+  for (const run of activeRuns) {
+    run.reason = 'shutdown';
+    run.controller.abort(new Error('preview job aborted by worker shutdown'));
   }
 }
 
@@ -228,7 +226,7 @@ async function runJob(job: ClaimedJob, loadVideo: LoadJobVideo = loadJobVideo): 
     controller,
     reason: null,
   };
-  activeRun = runState;
+  activeRuns.add(runState);
   const abortRun = (reason: 'deadline' | 'lease_lost' | 'shutdown'): void => {
     if (runState.reason === null) runState.reason = reason;
     if (!controller.signal.aborted) {
@@ -331,10 +329,18 @@ async function runJob(job: ClaimedJob, loadVideo: LoadJobVideo = loadJobVideo): 
           return outcome;
         }
         attemptStarted = true;
+        let lastProgressWrite = 0;
         outcome = await generateHoverForWorker(video, deps, {
           signal: controller.signal,
           onStage: (stage) => {
             void setPreviewJobStage(job.id, workerId(), stage, job.claimCount).catch(() => {});
+          },
+          onProgress: (p) => {
+            const now = Date.now();
+            // Throttle DB writes, but never drop a stage-completing 100%.
+            if (now - lastProgressWrite < 2000 && p.percent !== 100) return;
+            lastProgressWrite = now;
+            void updatePreviewJobProgress(job.id, workerId(), job.claimCount, p).catch(() => {});
           },
           guardPublish: () =>
             assertPreviewJobOwnership(job.id, workerId(), job.claimCount, previewJobLeaseMs()),
@@ -431,40 +437,37 @@ async function runJob(job: ClaimedJob, loadVideo: LoadJobVideo = loadJobVideo): 
   } finally {
     clearTimeout(deadlineTimer);
     if (heartbeat) clearInterval(heartbeat);
-    if (activeRun === runState) activeRun = null;
+    activeRuns.delete(runState);
   }
 }
 
-async function tick(): Promise<void> {
-  if (running || shuttingDown) return;
-  running = true;
-  try {
-    await recoverExpiredPreviewLeases().catch(() => {});
-    const job = await claimNextPreviewJob(workerId(), previewJobLeaseMs()).catch(() => null);
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const t = setTimeout(resolve, ms);
+    if (typeof t.unref === 'function') t.unref();
+  });
+}
+
+/**
+ * One worker slot: claim → run → claim… Slots = PREVIEW_MAX_CONCURRENT
+ * (default 1, the historical behaviour). The DB claim enforces the same
+ * bound globally across processes, so slots never double-claim.
+ */
+async function slotLoop(): Promise<void> {
+  while (!shuttingDown) {
+    let job: ClaimedJob | null = null;
+    try {
+      await recoverExpiredPreviewLeases().catch(() => {});
+      job = await claimNextPreviewJob(workerId(), previewJobLeaseMs());
+    } catch (err) {
+      console.warn(`[preview] worker tick error: ${err instanceof Error ? err.message.slice(0, 120) : 'unknown'}`);
+    }
     if (!job) {
-      running = false;
-      schedulePoll();
-      return;
+      await sleep(previewJobPollMs());
+      continue;
     }
     await runClaimedPreviewJob(job);
-  } catch (err) {
-    console.warn(`[preview] worker tick error: ${err instanceof Error ? err.message.slice(0, 120) : 'unknown'}`);
-  } finally {
-    running = false;
   }
-  if (shuttingDown) return;
-  // Immediately look for more work; a timer covers the idle case.
-  setImmediate(() => void tick());
-}
-
-function schedulePoll(): void {
-  if (shuttingDown) return;
-  if (pollTimer) clearTimeout(pollTimer);
-  pollTimer = setTimeout(() => {
-    pollTimer = null;
-    void tick();
-  }, previewJobPollMs());
-  if (typeof pollTimer.unref === 'function') pollTimer.unref();
 }
 
 /**
@@ -494,7 +497,19 @@ export function startPreviewWorker(): void {
     process.once('SIGTERM', forward);
     process.once('SIGINT', forward);
   }
-  console.log(`[preview] durable worker started (${workerId()})`);
+  const slots = Math.max(1, previewMaxConcurrent());
+  console.log(`[preview] durable worker started (${workerId()}, slots=${slots})`);
   void recoverExpiredPreviewLeases().catch(() => {});
-  schedulePoll();
+  // Startup reconciliation: queue jobs for missing/invalid/outdated
+  // previews without manual selection. Fire-and-forget — boot never waits
+  // on the filesystem scan, and enqueueing existing valid previews is a
+  // no-op (idempotent keys + artifact verification).
+  void reconcileAllPreviewJobs()
+    .then((r) => {
+      if (r.enqueued > 0) {
+        console.log(`[preview] startup reconcile enqueued ${r.enqueued} job(s) across ${r.users} user(s)`);
+      }
+    })
+    .catch(() => {});
+  for (let i = 0; i < slots; i++) void slotLoop();
 }

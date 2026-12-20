@@ -40,6 +40,9 @@ export type PreviewGenerationJobAvgAggregateOutputType = {
   maxAttempts: number | null
   recoveryCount: number | null
   artifactBytes: number | null
+  progressPercent: number | null
+  bytesDone: number | null
+  bytesTotal: number | null
 }
 
 export type PreviewGenerationJobSumAggregateOutputType = {
@@ -51,6 +54,9 @@ export type PreviewGenerationJobSumAggregateOutputType = {
   maxAttempts: number | null
   recoveryCount: number | null
   artifactBytes: number | null
+  progressPercent: number | null
+  bytesDone: bigint | null
+  bytesTotal: bigint | null
 }
 
 export type PreviewGenerationJobMinAggregateOutputType = {
@@ -77,6 +83,9 @@ export type PreviewGenerationJobMinAggregateOutputType = {
   errorCode: string | null
   artifactBytes: number | null
   metrics: string | null
+  progressPercent: number | null
+  bytesDone: bigint | null
+  bytesTotal: bigint | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -105,6 +114,9 @@ export type PreviewGenerationJobMaxAggregateOutputType = {
   errorCode: string | null
   artifactBytes: number | null
   metrics: string | null
+  progressPercent: number | null
+  bytesDone: bigint | null
+  bytesTotal: bigint | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -133,6 +145,9 @@ export type PreviewGenerationJobCountAggregateOutputType = {
   errorCode: number
   artifactBytes: number
   metrics: number
+  progressPercent: number
+  bytesDone: number
+  bytesTotal: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -148,6 +163,9 @@ export type PreviewGenerationJobAvgAggregateInputType = {
   maxAttempts?: true
   recoveryCount?: true
   artifactBytes?: true
+  progressPercent?: true
+  bytesDone?: true
+  bytesTotal?: true
 }
 
 export type PreviewGenerationJobSumAggregateInputType = {
@@ -159,6 +177,9 @@ export type PreviewGenerationJobSumAggregateInputType = {
   maxAttempts?: true
   recoveryCount?: true
   artifactBytes?: true
+  progressPercent?: true
+  bytesDone?: true
+  bytesTotal?: true
 }
 
 export type PreviewGenerationJobMinAggregateInputType = {
@@ -185,6 +206,9 @@ export type PreviewGenerationJobMinAggregateInputType = {
   errorCode?: true
   artifactBytes?: true
   metrics?: true
+  progressPercent?: true
+  bytesDone?: true
+  bytesTotal?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -213,6 +237,9 @@ export type PreviewGenerationJobMaxAggregateInputType = {
   errorCode?: true
   artifactBytes?: true
   metrics?: true
+  progressPercent?: true
+  bytesDone?: true
+  bytesTotal?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -241,6 +268,9 @@ export type PreviewGenerationJobCountAggregateInputType = {
   errorCode?: true
   artifactBytes?: true
   metrics?: true
+  progressPercent?: true
+  bytesDone?: true
+  bytesTotal?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -356,6 +386,9 @@ export type PreviewGenerationJobGroupByOutputType = {
   errorCode: string | null
   artifactBytes: number | null
   metrics: string | null
+  progressPercent: number | null
+  bytesDone: bigint | null
+  bytesTotal: bigint | null
   createdAt: Date
   updatedAt: Date
   _count: PreviewGenerationJobCountAggregateOutputType | null
@@ -407,6 +440,9 @@ export type PreviewGenerationJobWhereInput = {
   errorCode?: Prisma.StringNullableFilter<"PreviewGenerationJob"> | string | null
   artifactBytes?: Prisma.IntNullableFilter<"PreviewGenerationJob"> | number | null
   metrics?: Prisma.StringNullableFilter<"PreviewGenerationJob"> | string | null
+  progressPercent?: Prisma.FloatNullableFilter<"PreviewGenerationJob"> | number | null
+  bytesDone?: Prisma.BigIntNullableFilter<"PreviewGenerationJob"> | bigint | number | null
+  bytesTotal?: Prisma.BigIntNullableFilter<"PreviewGenerationJob"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"PreviewGenerationJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PreviewGenerationJob"> | Date | string
   video?: Prisma.XOR<Prisma.VideoScalarRelationFilter, Prisma.VideoWhereInput>
@@ -436,6 +472,9 @@ export type PreviewGenerationJobOrderByWithRelationInput = {
   errorCode?: Prisma.SortOrderInput | Prisma.SortOrder
   artifactBytes?: Prisma.SortOrderInput | Prisma.SortOrder
   metrics?: Prisma.SortOrderInput | Prisma.SortOrder
+  progressPercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  bytesDone?: Prisma.SortOrderInput | Prisma.SortOrder
+  bytesTotal?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   video?: Prisma.VideoOrderByWithRelationInput
@@ -468,6 +507,9 @@ export type PreviewGenerationJobWhereUniqueInput = Prisma.AtLeast<{
   errorCode?: Prisma.StringNullableFilter<"PreviewGenerationJob"> | string | null
   artifactBytes?: Prisma.IntNullableFilter<"PreviewGenerationJob"> | number | null
   metrics?: Prisma.StringNullableFilter<"PreviewGenerationJob"> | string | null
+  progressPercent?: Prisma.FloatNullableFilter<"PreviewGenerationJob"> | number | null
+  bytesDone?: Prisma.BigIntNullableFilter<"PreviewGenerationJob"> | bigint | number | null
+  bytesTotal?: Prisma.BigIntNullableFilter<"PreviewGenerationJob"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"PreviewGenerationJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PreviewGenerationJob"> | Date | string
   video?: Prisma.XOR<Prisma.VideoScalarRelationFilter, Prisma.VideoWhereInput>
@@ -497,6 +539,9 @@ export type PreviewGenerationJobOrderByWithAggregationInput = {
   errorCode?: Prisma.SortOrderInput | Prisma.SortOrder
   artifactBytes?: Prisma.SortOrderInput | Prisma.SortOrder
   metrics?: Prisma.SortOrderInput | Prisma.SortOrder
+  progressPercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  bytesDone?: Prisma.SortOrderInput | Prisma.SortOrder
+  bytesTotal?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PreviewGenerationJobCountOrderByAggregateInput
@@ -533,6 +578,9 @@ export type PreviewGenerationJobScalarWhereWithAggregatesInput = {
   errorCode?: Prisma.StringNullableWithAggregatesFilter<"PreviewGenerationJob"> | string | null
   artifactBytes?: Prisma.IntNullableWithAggregatesFilter<"PreviewGenerationJob"> | number | null
   metrics?: Prisma.StringNullableWithAggregatesFilter<"PreviewGenerationJob"> | string | null
+  progressPercent?: Prisma.FloatNullableWithAggregatesFilter<"PreviewGenerationJob"> | number | null
+  bytesDone?: Prisma.BigIntNullableWithAggregatesFilter<"PreviewGenerationJob"> | bigint | number | null
+  bytesTotal?: Prisma.BigIntNullableWithAggregatesFilter<"PreviewGenerationJob"> | bigint | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PreviewGenerationJob"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"PreviewGenerationJob"> | Date | string
 }
@@ -559,6 +607,9 @@ export type PreviewGenerationJobCreateInput = {
   errorCode?: string | null
   artifactBytes?: number | null
   metrics?: string | null
+  progressPercent?: number | null
+  bytesDone?: bigint | number | null
+  bytesTotal?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   video: Prisma.VideoCreateNestedOneWithoutPreviewJobsInput
@@ -588,6 +639,9 @@ export type PreviewGenerationJobUncheckedCreateInput = {
   errorCode?: string | null
   artifactBytes?: number | null
   metrics?: string | null
+  progressPercent?: number | null
+  bytesDone?: bigint | number | null
+  bytesTotal?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -614,6 +668,9 @@ export type PreviewGenerationJobUpdateInput = {
   errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   artifactBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   metrics?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  progressPercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  bytesDone?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  bytesTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   video?: Prisma.VideoUpdateOneRequiredWithoutPreviewJobsNestedInput
@@ -643,6 +700,9 @@ export type PreviewGenerationJobUncheckedUpdateInput = {
   errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   artifactBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   metrics?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  progressPercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  bytesDone?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  bytesTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -671,6 +731,9 @@ export type PreviewGenerationJobCreateManyInput = {
   errorCode?: string | null
   artifactBytes?: number | null
   metrics?: string | null
+  progressPercent?: number | null
+  bytesDone?: bigint | number | null
+  bytesTotal?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -697,6 +760,9 @@ export type PreviewGenerationJobUpdateManyMutationInput = {
   errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   artifactBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   metrics?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  progressPercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  bytesDone?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  bytesTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -725,6 +791,9 @@ export type PreviewGenerationJobUncheckedUpdateManyInput = {
   errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   artifactBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   metrics?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  progressPercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  bytesDone?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  bytesTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -763,6 +832,9 @@ export type PreviewGenerationJobCountOrderByAggregateInput = {
   errorCode?: Prisma.SortOrder
   artifactBytes?: Prisma.SortOrder
   metrics?: Prisma.SortOrder
+  progressPercent?: Prisma.SortOrder
+  bytesDone?: Prisma.SortOrder
+  bytesTotal?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -776,6 +848,9 @@ export type PreviewGenerationJobAvgOrderByAggregateInput = {
   maxAttempts?: Prisma.SortOrder
   recoveryCount?: Prisma.SortOrder
   artifactBytes?: Prisma.SortOrder
+  progressPercent?: Prisma.SortOrder
+  bytesDone?: Prisma.SortOrder
+  bytesTotal?: Prisma.SortOrder
 }
 
 export type PreviewGenerationJobMaxOrderByAggregateInput = {
@@ -802,6 +877,9 @@ export type PreviewGenerationJobMaxOrderByAggregateInput = {
   errorCode?: Prisma.SortOrder
   artifactBytes?: Prisma.SortOrder
   metrics?: Prisma.SortOrder
+  progressPercent?: Prisma.SortOrder
+  bytesDone?: Prisma.SortOrder
+  bytesTotal?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -830,6 +908,9 @@ export type PreviewGenerationJobMinOrderByAggregateInput = {
   errorCode?: Prisma.SortOrder
   artifactBytes?: Prisma.SortOrder
   metrics?: Prisma.SortOrder
+  progressPercent?: Prisma.SortOrder
+  bytesDone?: Prisma.SortOrder
+  bytesTotal?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -843,6 +924,9 @@ export type PreviewGenerationJobSumOrderByAggregateInput = {
   maxAttempts?: Prisma.SortOrder
   recoveryCount?: Prisma.SortOrder
   artifactBytes?: Prisma.SortOrder
+  progressPercent?: Prisma.SortOrder
+  bytesDone?: Prisma.SortOrder
+  bytesTotal?: Prisma.SortOrder
 }
 
 export type PreviewGenerationJobCreateNestedManyWithoutVideoInput = {
@@ -887,6 +971,14 @@ export type PreviewGenerationJobUncheckedUpdateManyWithoutVideoNestedInput = {
   deleteMany?: Prisma.PreviewGenerationJobScalarWhereInput | Prisma.PreviewGenerationJobScalarWhereInput[]
 }
 
+export type NullableFloatFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type PreviewGenerationJobCreateWithoutVideoInput = {
   kind?: string
   sourceFingerprint: string
@@ -909,6 +1001,9 @@ export type PreviewGenerationJobCreateWithoutVideoInput = {
   errorCode?: string | null
   artifactBytes?: number | null
   metrics?: string | null
+  progressPercent?: number | null
+  bytesDone?: bigint | number | null
+  bytesTotal?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -936,6 +1031,9 @@ export type PreviewGenerationJobUncheckedCreateWithoutVideoInput = {
   errorCode?: string | null
   artifactBytes?: number | null
   metrics?: string | null
+  progressPercent?: number | null
+  bytesDone?: bigint | number | null
+  bytesTotal?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -993,6 +1091,9 @@ export type PreviewGenerationJobScalarWhereInput = {
   errorCode?: Prisma.StringNullableFilter<"PreviewGenerationJob"> | string | null
   artifactBytes?: Prisma.IntNullableFilter<"PreviewGenerationJob"> | number | null
   metrics?: Prisma.StringNullableFilter<"PreviewGenerationJob"> | string | null
+  progressPercent?: Prisma.FloatNullableFilter<"PreviewGenerationJob"> | number | null
+  bytesDone?: Prisma.BigIntNullableFilter<"PreviewGenerationJob"> | bigint | number | null
+  bytesTotal?: Prisma.BigIntNullableFilter<"PreviewGenerationJob"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"PreviewGenerationJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PreviewGenerationJob"> | Date | string
 }
@@ -1020,6 +1121,9 @@ export type PreviewGenerationJobCreateManyVideoInput = {
   errorCode?: string | null
   artifactBytes?: number | null
   metrics?: string | null
+  progressPercent?: number | null
+  bytesDone?: bigint | number | null
+  bytesTotal?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1046,6 +1150,9 @@ export type PreviewGenerationJobUpdateWithoutVideoInput = {
   errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   artifactBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   metrics?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  progressPercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  bytesDone?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  bytesTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1073,6 +1180,9 @@ export type PreviewGenerationJobUncheckedUpdateWithoutVideoInput = {
   errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   artifactBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   metrics?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  progressPercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  bytesDone?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  bytesTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1100,6 +1210,9 @@ export type PreviewGenerationJobUncheckedUpdateManyWithoutVideoInput = {
   errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   artifactBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   metrics?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  progressPercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  bytesDone?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  bytesTotal?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1130,6 +1243,9 @@ export type PreviewGenerationJobSelect<ExtArgs extends runtime.Types.Extensions.
   errorCode?: boolean
   artifactBytes?: boolean
   metrics?: boolean
+  progressPercent?: boolean
+  bytesDone?: boolean
+  bytesTotal?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
@@ -1159,6 +1275,9 @@ export type PreviewGenerationJobSelectCreateManyAndReturn<ExtArgs extends runtim
   errorCode?: boolean
   artifactBytes?: boolean
   metrics?: boolean
+  progressPercent?: boolean
+  bytesDone?: boolean
+  bytesTotal?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
@@ -1188,6 +1307,9 @@ export type PreviewGenerationJobSelectUpdateManyAndReturn<ExtArgs extends runtim
   errorCode?: boolean
   artifactBytes?: boolean
   metrics?: boolean
+  progressPercent?: boolean
+  bytesDone?: boolean
+  bytesTotal?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
@@ -1217,11 +1339,14 @@ export type PreviewGenerationJobSelectScalar = {
   errorCode?: boolean
   artifactBytes?: boolean
   metrics?: boolean
+  progressPercent?: boolean
+  bytesDone?: boolean
+  bytesTotal?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PreviewGenerationJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "videoId" | "kind" | "sourceFingerprint" | "generationVersion" | "idempotencyKey" | "status" | "stage" | "priority" | "claimCount" | "attempts" | "maxAttempts" | "recoveryCount" | "nextRetryAt" | "lockedBy" | "leaseExpiresAt" | "queuedAt" | "startedAt" | "completedAt" | "lastError" | "errorCode" | "artifactBytes" | "metrics" | "createdAt" | "updatedAt", ExtArgs["result"]["previewGenerationJob"]>
+export type PreviewGenerationJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "videoId" | "kind" | "sourceFingerprint" | "generationVersion" | "idempotencyKey" | "status" | "stage" | "priority" | "claimCount" | "attempts" | "maxAttempts" | "recoveryCount" | "nextRetryAt" | "lockedBy" | "leaseExpiresAt" | "queuedAt" | "startedAt" | "completedAt" | "lastError" | "errorCode" | "artifactBytes" | "metrics" | "progressPercent" | "bytesDone" | "bytesTotal" | "createdAt" | "updatedAt", ExtArgs["result"]["previewGenerationJob"]>
 export type PreviewGenerationJobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   video?: boolean | Prisma.VideoDefaultArgs<ExtArgs>
 }
@@ -1297,6 +1422,14 @@ export type $PreviewGenerationJobPayload<ExtArgs extends runtime.Types.Extension
      * scene timestamps and output size.
      */
     metrics: string | null
+    /**
+     * Live, worker-written progress (throttled): stage-local percent 0–100
+     * when measurable (download bytes during acquisition, ffmpeg
+     * out_time during encoding), null = indeterminate. Reset on claim.
+     */
+    progressPercent: number | null
+    bytesDone: bigint | null
+    bytesTotal: bigint | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["previewGenerationJob"]>
@@ -1746,6 +1879,9 @@ export interface PreviewGenerationJobFieldRefs {
   readonly errorCode: Prisma.FieldRef<"PreviewGenerationJob", 'String'>
   readonly artifactBytes: Prisma.FieldRef<"PreviewGenerationJob", 'Int'>
   readonly metrics: Prisma.FieldRef<"PreviewGenerationJob", 'String'>
+  readonly progressPercent: Prisma.FieldRef<"PreviewGenerationJob", 'Float'>
+  readonly bytesDone: Prisma.FieldRef<"PreviewGenerationJob", 'BigInt'>
+  readonly bytesTotal: Prisma.FieldRef<"PreviewGenerationJob", 'BigInt'>
   readonly createdAt: Prisma.FieldRef<"PreviewGenerationJob", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"PreviewGenerationJob", 'DateTime'>
 }

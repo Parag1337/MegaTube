@@ -1,4 +1,5 @@
 import { ClerkProvider } from '@clerk/nextjs';
+import Script from 'next/script';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { AppShell } from '@/components/AppShell';
@@ -39,11 +40,11 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
-        {/* Apply the stored theme before first paint (no flash). */}
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
       <body className="min-h-full bg-background text-foreground">
+        {/* Apply the stored theme before first paint (no flash). */}
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
         {/* afterSignOutUrl: Clerk sign-outs land on /sign-out, which also
             clears any legacy website session before redirecting on. */}
         <ClerkProvider afterSignOutUrl="/sign-out">

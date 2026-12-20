@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { canManagePreviews } from '@/lib/preview/admin';
-import { ensureMissingPreviewJobs } from '@/lib/preview/jobs';
+import { ensureMissingPreviewJobs, promotePendingPreviewJobsForManualRun } from '@/lib/preview/jobs';
 import { previewPriorityManual } from '@/lib/preview/config';
 import { enforcePreviewRateLimit } from '@/lib/preview/rate-limit';
 
@@ -35,6 +35,9 @@ export async function POST() {
       retryEligibleFailed: true,
       verifyArtifacts: true,
     });
+    // Explicit manual run also promotes previously auto-queued pending rows
+    // into the manual band so they run while automatic generation is archived.
+    await promotePendingPreviewJobsForManualRun(user.id);
 
     return NextResponse.json(
       { result },

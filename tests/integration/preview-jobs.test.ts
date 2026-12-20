@@ -21,7 +21,10 @@ process.env.PREVIEW_CACHE_DIR = previewDir;
 // No pool keepalive: the throwaway database is dropped in after(), and a
 // background ping would surface as "terminating connection" noise.
 process.env.PG_KEEPALIVE_MIN = '0';
-// Enqueue helpers wake the real worker; this test drives the queue directly.
+// Generated backlog tests intentionally re-enable automatic preview generation
+// (the product default is archived/off for playback isolation; dedicated
+// default-off tests live in preview-isolation.test.ts).
+process.env.PREVIEW_AUTO_GENERATE = '1';
 process.env.PREVIEW_WORKER_DISABLED = '1';
 // Deterministic recovery-backoff bounds for the accounting test.
 process.env.PREVIEW_JOB_RECOVERY_BASE_MS = '1000';

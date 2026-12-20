@@ -61,3 +61,6 @@ next-env.d.ts
 
 # Phase 5 hover/timeline preview store (regenerable; LRU-bounded)
 /data/previews/*
+
+# Persistent local data dir (generated previews/metadata/temp; never commit)
+/.storage/

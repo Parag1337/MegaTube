@@ -17,12 +17,15 @@ import { startDownload } from '@/components/downloadClient';
 import { useSessionState } from '@/components/useSession';
 import { VideoRenameDialog } from '@/components/VideoRenameDialog';
 import { VideoDeleteDialog } from '@/components/VideoDeleteDialog';
+import { ChangeThumbnailDialog } from '@/components/ChangeThumbnailDialog';
+import { rememberRandomThumbnailJob } from '@/components/RandomThumbnailWatcher';
 
 export function VideoActions({
   videoId,
   megaFilename = '',
   title = '',
   canManage = false,
+  hasCustomThumbnail = false,
 }: {
   videoId: number;
   /** Current MEGA filename (rename dialog initial value). */
@@ -31,6 +34,8 @@ export function VideoActions({
   title?: string;
   /** Owner-only Rename/Delete actions (API enforces ownership regardless). */
   canManage?: boolean;
+  /** A user-selected custom thumbnail override is currently active. */
+  hasCustomThumbnail?: boolean;
 }) {
   const router = useRouter();
   // Phase 3C: reuse the shell session instead of probing membership for
@@ -45,6 +50,7 @@ export function VideoActions({
   const [error, setError] = useState('');
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [thumbOpen, setThumbOpen] = useState(false);
 
   // Membership is loaded once on mount (same lazy pattern as the card menu).
   // Signed-out visitors have no membership: skip the probes entirely.
@@ -105,7 +111,13 @@ export function VideoActions({
     setDownloading(true);
     setError('');
     try {
-      const result = await startDownload(videoId);
+      const result = await startDownload(videoId, {
+        onJobUpdate: (job) => {
+          if (job.status === 'failed') {
+            setError(job.error ?? 'The download failed. Retry it.');
+          }
+        },
+      });
       if (!result.started && result.reason === 'error') {
         setError(result.message ?? 'Could not start the download.');
       }
@@ -162,6 +174,15 @@ export function VideoActions({
               Rename
             </Button>
             <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => setThumbOpen(true)}
+              ariaLabel="Change thumbnail"
+            >
+              Change Thumbnail
+            </Button>
+            <Button
               variant="danger"
               size="sm"
               disabled={busy}
@@ -194,6 +215,16 @@ export function VideoActions({
           open={deleteOpen}
           onClose={() => setDeleteOpen(false)}
           onDeleted={() => router.push('/library')}
+        />
+      )}
+      {canManage && thumbOpen && (
+        <ChangeThumbnailDialog
+          videoId={videoId}
+          open={thumbOpen}
+          hasCustomThumbnail={hasCustomThumbnail}
+          onClose={() => setThumbOpen(false)}
+          onSaved={() => router.refresh()}
+          onRandomStarted={(vid, jobId) => rememberRandomThumbnailJob(vid, jobId)}
         />
       )}
     </div>

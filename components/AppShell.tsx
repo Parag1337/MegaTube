@@ -7,10 +7,11 @@
  */
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { UserButton, useClerk, useUser } from '@clerk/nextjs';
 import { SearchBar } from '@/components/SearchBar';
+import { RandomThumbnailWatcher } from '@/components/RandomThumbnailWatcher';
 import { useSessionState, SessionProvider } from '@/components/useSession';
 import { Avatar } from '@/components/ui';
 import { SITE_NAME } from '@/lib/config';
@@ -128,6 +129,22 @@ interface NavItem {
   authed?: boolean;
 }
 
+const SHUFFLE_HREF = '/search?q=%23random';
+
+/**
+ * Every Shuffle-link click starts a NEW random session: push with a fresh
+ * seed instead of the bare seedless URL, so clicking Shuffle while already
+ * on the Shuffle page (same-URL soft navigation) reshuffles instead of
+ * appearing to do nothing / repeating the previous ordering.
+ */
+function freshShuffleHref(): string {
+  const seed =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID().replace(/-/g, '')
+      : Math.random().toString(16).slice(2) + Date.now().toString(16);
+  return `${SHUFFLE_HREF}&randomSeed=${seed}`;
+}
+
 const NAV_MAIN: NavItem[] = [
   {
     href: '/',
@@ -187,10 +204,20 @@ function SidebarLink({
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
+  const router = useRouter();
+  const isShuffle = item.href === SHUFFLE_HREF;
   return (
     <Link
       href={item.href}
-      onClick={onNavigate}
+      onClick={(e) => {
+        if (isShuffle) {
+          e.preventDefault();
+          onNavigate?.();
+          router.push(freshShuffleHref());
+        } else {
+          onNavigate?.();
+        }
+      }}
       aria-current={active ? 'page' : undefined}
       title={collapsed ? item.label : undefined}
       className={`flex items-center gap-4 rounded-xl px-3 transition-colors ${
@@ -216,17 +243,16 @@ function UserMenu({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const { signOut: clerkSignOut, user: clerkUser } = useClerk();
+  const { signOut: clerkSignOut } = useClerk();
   const close = () => setOpen(false);
 
   async function handleSignOut() {
-    // Clear the legacy website session, then Clerk (if present), so the
-    // user is signed out of both identity layers. /sign-in is the public
-    // authentication entry point (the home page requires auth).
+    // Clear the legacy website session, then Clerk. Always invoke Clerk's
+    // signOut: useClerk().user can still be null on the first render before
+    // Clerk hydrates, and gating on it left the Clerk session alive.
+    // /sign-in is the public authentication entry point.
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    if (clerkUser) {
-      await clerkSignOut({ redirectUrl: '/sign-in' }).catch(() => {});
-    }
+    await clerkSignOut({ redirectUrl: '/sign-in' }).catch(() => {});
     router.push('/sign-in');
     router.refresh();
   }
@@ -284,6 +310,15 @@ function UserMenu({ email }: { email: string }) {
               <SettingsIcon className="h-[18px] w-[18px] text-muted" />
               Settings
             </Link>
+            <Link
+              href="/account/previews"
+              role="menuitem"
+              onClick={close}
+              className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-hover"
+            >
+              <HistoryIcon className="h-[18px] w-[18px] text-muted" />
+              Fix Previews
+            </Link>
             <form
               action="/api/auth/logout"
               method="POST"
@@ -337,6 +372,11 @@ function ClerkAccountButton() {
           href="/account/settings"
           labelIcon={<SettingsIcon className="h-4 w-4" />}
         />
+        <UserButton.Link
+          label="Fix Previews"
+          href="/account/previews"
+          labelIcon={<HistoryIcon className="h-4 w-4" />}
+        />
       </UserButton.MenuItems>
     </UserButton>
   );
@@ -357,14 +397,71 @@ function ShellInner({
   return (
     <SessionProvider initialUser={initialUser}>
       <ShellContent>{children}</ShellContent>
+      <RandomThumbnailWatcher />
     </SessionProvider>
   );
 }
 
+/**
+ * Query string without `useSearchParams()`, which would force the whole app
+ * shell (including `children`) behind a Suspense boundary. Streaming the
+ * shell first is what makes `notFound()` answer HTTP 200; reading the
+ * location directly keeps 404s real while still driving the Shuffle active
+ * state.
+ *
+ * Next's App Router does not emit a public navigation event. A same-path
+ * query change (/search?q=a -> /search?q=b) does not re-render this layout,
+ * so popstate alone is insufficient. Patch the two history methods once and
+ * notify subscribers after the URL is applied; popstate covers back/forward.
+ */
+type LocationListener = () => void;
+const locationListeners = new Set<LocationListener>();
+let historyPatched = false;
+
+function notifyLocation(): void {
+  for (const listener of locationListeners) listener();
+}
+
+function patchHistory(): void {
+  if (historyPatched || typeof window === 'undefined') return;
+  historyPatched = true;
+  const originalPushState = window.history.pushState.bind(window.history);
+  const originalReplaceState = window.history.replaceState.bind(window.history);
+  window.history.pushState = (...args: Parameters<History['pushState']>) => {
+    originalPushState(...args);
+    notifyLocation();
+  };
+  window.history.replaceState = (...args: Parameters<History['replaceState']>) => {
+    originalReplaceState(...args);
+    notifyLocation();
+  };
+}
+
+function subscribeLocation(callback: LocationListener): () => void {
+  patchHistory();
+  locationListeners.add(callback);
+  window.addEventListener('popstate', callback);
+  return () => {
+    locationListeners.delete(callback);
+    window.removeEventListener('popstate', callback);
+  };
+}
+
+function getLocationSearch(): string {
+  return window.location.search;
+}
+
+function getServerSearch(): string {
+  return '';
+}
+
+function useLocationSearch(): string {
+  return useSyncExternalStore(subscribeLocation, getLocationSearch, getServerSearch);
+}
+
 function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const search = searchParams?.toString() ?? '';
+  const search = useLocationSearch();
 
   // Hooks must run unconditionally on every render (Rules of Hooks).
   // They are hoisted above the auth-route early return so navigating
@@ -636,9 +733,16 @@ function MobileTab({
   icon: (props: { className?: string }) => React.ReactNode;
   active: boolean;
 }) {
+  const router = useRouter();
   return (
     <Link
       href={href}
+      onClick={(e) => {
+        if (href === SHUFFLE_HREF) {
+          e.preventDefault();
+          router.push(freshShuffleHref());
+        }
+      }}
       aria-current={active ? 'page' : undefined}
       className={`flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] ${
         active ? 'font-medium text-foreground' : 'text-muted'
@@ -658,9 +762,5 @@ export function AppShell({
   children: React.ReactNode;
   initialUser?: { id: string; email: string; createdAt: string } | null;
 }) {
-  return (
-    <Suspense>
-      <ShellInner initialUser={initialUser}>{children}</ShellInner>
-    </Suspense>
-  );
+  return <ShellInner initialUser={initialUser}>{children}</ShellInner>;
 }

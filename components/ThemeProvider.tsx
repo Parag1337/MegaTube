@@ -44,15 +44,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // the server HTML; the pre-paint inline script already set data-theme so
   // there is no visible flash).
   useEffect(() => {
-    let stored: ThemeChoice = 'system';
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw === 'light' || raw === 'dark' || raw === 'system') stored = raw;
-    } catch {
-      // private mode - fall back to system
-    }
-    setThemeState(stored);
-    setResolved(resolveChoice(stored));
+    // Deferred a tick so hydration never synchronously setState from an
+    // effect body (React 19 lint rule). The inline script has already applied
+    // the correct data-theme before paint, so there is no visible flash.
+    const timer = setTimeout(() => {
+      let stored: ThemeChoice = 'system';
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw === 'light' || raw === 'dark' || raw === 'system') stored = raw;
+      } catch {
+        // private mode - fall back to system
+      }
+      setThemeState(stored);
+      setResolved(resolveChoice(stored));
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Follow OS changes while in system mode.
@@ -84,8 +90,8 @@ export function useTheme() {
 }
 
 /**
- * Inline pre-paint script (rendered via dangerouslySetInnerHTML in the root
- * layout): sets `document.documentElement.dataset.theme` from the stored
+ * Inline pre-paint script (rendered via next/script `beforeInteractive`
+ * in the root layout): sets `document.documentElement.dataset.theme` from the stored
  * preference before first paint, so the correct theme applies with no flash.
  */
 export const themeInitScript = `(function(){try{var s=localStorage.getItem('${STORAGE_KEY}');var t=s==='light'||s==='dark'?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;

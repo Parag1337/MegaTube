@@ -39,6 +39,7 @@ let isRandomSearchCommand: typeof videos.isRandomSearchCommand;
 let listRandomVideos: typeof videos.listRandomVideos;
 let searchVideos: typeof videos.searchVideos;
 let shuffleWithSeed: typeof videos.shuffleWithSeed;
+let pickRandomPlayableVideo: typeof videos.pickRandomPlayableVideo;
 let perPage = 24;
 
 after(() => {
@@ -86,7 +87,7 @@ before(async () => {
   ({ prisma } = await import('@/lib/db'));
   videos = await import('@/lib/videos');
   ({ MEGA_ACCOUNT_STATUSES } = await import('@/lib/megaAccounts'));
-  ({ isRandomSearchCommand, listRandomVideos, searchVideos, shuffleWithSeed } = videos);
+  ({ isRandomSearchCommand, listRandomVideos, searchVideos, shuffleWithSeed, pickRandomPlayableVideo } = videos);
 
   userA = await makeUser('random-a@example.com');
   userB = await makeUser('random-b@example.com');
@@ -286,4 +287,81 @@ test('BUG-004: deleted videos between shuffle and fetch do not produce sparse pa
   const after = await listRandomVideos(u.id, 1, 'bug004-seed');
   assert.equal(after.items.length, perPage, 'page 1 refills after a deletion');
   assert.ok(!after.items.some((v) => v.id === victimId), 'deleted video is not present');
+});
+
+// Start Video: pickRandomPlayableVideo -----------------------------------------
+// NOTE: the shared fixtures above have no megaNodeId/fileKeyEncrypted/embedUrl,
+// so nothing is "playable" yet — the null case must run before the
+// playable fixtures below are created (tests run in definition order).
+
+async function makePlayableVideo(
+  accountId: number | null,
+  slug: string,
+  opts: { key?: string | null; node?: string | null; embedUrl?: string | null },
+) {
+  return prisma.video.create({
+    data: {
+      megaAccountId: accountId,
+      megaNodeId: opts.node ?? null,
+      fileKeyEncrypted: opts.key ?? null,
+      embedUrl: opts.embedUrl ?? null,
+      megaFilename: `${slug}.mp4`,
+      title: slug,
+      slug,
+      creatorAssignment: 'none',
+      fileSize: BigInt(1000),
+      mimeType: 'video/mp4',
+    },
+  });
+}
+
+test('start-video pick: null when nothing playable is in scope', async () => {
+  const lonely = await makeUser('start-video-lonely@example.com');
+  // Scope = public catalog fixtures only, none playable (no node/embed).
+  assert.equal(await pickRandomPlayableVideo(lonely.id), null);
+});
+
+test('start-video pick: only playable own videos, exclusions honored, fallback non-null', async () => {
+  const accA = await prisma.megaAccount.findFirstOrThrow({
+    where: { userId: userA.id, status: MEGA_ACCOUNT_STATUSES.SYNCED },
+  });
+  const p1 = await makePlayableVideo(accA.id, 'start-p1', { key: 'key1', node: 'node-p1' });
+  const p2 = await makePlayableVideo(accA.id, 'start-p2', { key: 'key2', node: 'node-p2' });
+  const p3 = await makePlayableVideo(accA.id, 'start-p3', { key: 'key3', node: 'node-p3' });
+  const playable = new Set([p1.id, p2.id, p3.id]);
+
+  for (let i = 0; i < 10; i++) {
+    const pick = await pickRandomPlayableVideo(userA.id);
+    assert.ok(pick && playable.has(pick.id), `pick ${pick?.id} must be a playable own video`);
+    assert.ok(pick.slug.startsWith('start-p'));
+  }
+  // Excluding all but one deterministically leaves that one.
+  for (let i = 0; i < 5; i++) {
+    const pick = await pickRandomPlayableVideo(userA.id, [p1.id, p2.id]);
+    assert.equal(pick?.id, p3.id);
+  }
+  // Excluding everything falls back instead of returning null.
+  const fallback = await pickRandomPlayableVideo(userA.id, [p1.id, p2.id, p3.id]);
+  assert.ok(fallback && playable.has(fallback.id), 'exhausted exclusions fall back to the pool');
+});
+
+test('start-video pick: public playable included, other users never picked', async () => {
+  const accA = await prisma.megaAccount.findFirstOrThrow({
+    where: { userId: userA.id, status: MEGA_ACCOUNT_STATUSES.SYNCED },
+  });
+  const accB = await prisma.megaAccount.findFirstOrThrow({
+    where: { megaEmail: 'b@example.com' },
+  });
+  const pub = await makePlayableVideo(null, 'start-pub', { node: 'node-pub', embedUrl: 'https://embed.example/x' });
+  const bee = await makePlayableVideo(accB.id, 'start-bee', { key: 'keyb', node: 'node-bee' });
+  const a1 = await prisma.video.findFirstOrThrow({ where: { slug: 'start-p1' } });
+  const a2 = await prisma.video.findFirstOrThrow({ where: { slug: 'start-p2' } });
+  const a3 = await prisma.video.findFirstOrThrow({ where: { slug: 'start-p3' } });
+  const allowed = new Set([a1.id, a2.id, a3.id, pub.id]);
+  void accA;
+  for (let i = 0; i < 20; i++) {
+    const pick = await pickRandomPlayableVideo(userA.id);
+    assert.ok(pick && allowed.has(pick.id), `pick ${pick?.id} must be own playable or public playable`);
+    assert.notEqual(pick.id, bee.id);
+  }
 });

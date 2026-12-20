@@ -7,6 +7,7 @@
  */
 
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 
 function numEnv(name: string, fallback: number, min: number, max: number): number {
   const raw = Number(process.env[name]);
@@ -71,14 +72,14 @@ export function previewClipSeconds(): number {
 // ---------------------------------------------------------------------------
 
 /** Number of representative scenes in one card montage (before short-video
- * reduction). 5 scenes × 1.2 s ≈ 6 s, matching the 5–7 s target. */
+ * reduction). 4 scenes × 1.75 s ≈ 7 s target output. */
 export function previewSceneCount(): number {
-  return Math.floor(numEnv('PREVIEW_SCENE_COUNT', 5, 1, 6));
+  return Math.floor(numEnv('PREVIEW_SCENE_COUNT', 4, 1, 6));
 }
 
 /** Target duration of one scene in the montage (seconds). */
 export function previewSceneSeconds(): number {
-  return numEnv('PREVIEW_SCENE_SECONDS', 1.2, 0.6, 1.6);
+  return numEnv('PREVIEW_SCENE_SECONDS', 1.75, 0.6, 2.5);
 }
 
 /** Hard cap for the combined montage file (LRU integrity bound). */
@@ -257,13 +258,48 @@ export interface PreviewGenerationConfig {
  * every sidecar and job. Bumping it (or changing an env value) makes old
  * artifacts stale without touching unrelated previews.
  */
+let cachedEncoder: string | null | undefined;
+
+/**
+ * H.264 encoder actually available on this host, probed once from
+ * `ffmpeg -encoders` (PREVIEW_ENCODER env overrides the probe).
+ * libopenh264 is preferred (bitrate rc_mode), libx264 is the fallback.
+ * Null means neither exists — encoding fails honestly as unsupported.
+ */
+export function previewH264Encoder(): string | null {
+  if (cachedEncoder !== undefined) return cachedEncoder;
+  const override = process.env.PREVIEW_ENCODER;
+  if (override && override.trim().length > 0) {
+    cachedEncoder = override.trim();
+    return cachedEncoder;
+  }
+  try {
+    const bin = process.env.FFMPEG_PATH && process.env.FFMPEG_PATH.length > 0 ? process.env.FFMPEG_PATH : 'ffmpeg';
+    const out = spawnSync(bin, ['-hide_banner', '-encoders'], { encoding: 'utf8', timeout: 10_000 }).stdout ?? '';
+    cachedEncoder = /\blibopenh264\b/.test(out) ? 'libopenh264' : /\blibx264\b/.test(out) ? 'libx264' : null;
+  } catch {
+    cachedEncoder = null;
+  }
+  return cachedEncoder;
+}
+
+/** Test hook: forget the cached encoder probe. */
+export function __resetPreviewEncoderProbeForTests(): void {
+  cachedEncoder = undefined;
+}
+
 export function previewGenerationConfig(): PreviewGenerationConfig {
   const parts = {
-    schema: 'p51-montage-v1',
+    schema: 'p51-montage-v2',
     sceneCount: previewSceneCount(),
     sceneSeconds: previewSceneSeconds(),
     bitrateKbps: previewVideoBitrateKbps(),
     fpsCap: previewFpsCap(),
+    encoder: previewH264Encoder(),
+    maxWidthLandscape: 640,
+    maxHeightLandscape: 360,
+    maxWidthPortrait: 360,
+    maxHeightPortrait: 640,
   };
   // Deterministic short hash (no secrets involved). Kept in this module so
   // both the service and the durable job store compute the same identity.
@@ -377,4 +413,19 @@ export function previewArtifactCleanupMaxEntries(): number {
 /** Kill switch: meta answers `unavailable (disabled)` without any work. */
 export function previewDisabled(): boolean {
   return process.env.PREVIEW_DISABLED === '1';
+}
+
+/**
+ * Automatic preview generation is ENABLED by default: sync, hover and
+ * timeline paths enqueue durable jobs and the worker claims them across
+ * all priority bands. Operators can archive automatic generation with
+ * PREVIEW_AUTO_GENERATE=0 (or false/off/no); the worker then only claims
+ * the explicit manual priority band so admin-triggered generation still
+ * works (see `lib/preview/jobs.ts`). Ready artifacts are always served.
+ */
+export function previewAutoGenerationEnabled(): boolean {
+  const raw = process.env.PREVIEW_AUTO_GENERATE;
+  if (!raw) return true;
+  const value = raw.trim().toLowerCase();
+  return !(value === '0' || value === 'false' || value === 'off' || value === 'no');
 }

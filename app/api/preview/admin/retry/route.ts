@@ -26,22 +26,26 @@ export async function POST(request: Request) {
     const limited = enforcePreviewRateLimit(user.id, 'admin-retry');
     if (limited) return limited;
 
-    let body: { jobIds?: unknown; includeUnsupported?: unknown } = {};
+    let body: { jobIds?: unknown; videoIds?: unknown; includeUnsupported?: unknown } = {};
     try {
       body = (await request.json()) as typeof body;
     } catch {
       // Empty body: retry every failed job in the library.
     }
-    const jobIds = Array.isArray(body.jobIds)
-      ? body.jobIds
-          .map((id) => Number(id))
-          .filter((id) => Number.isInteger(id) && id > 0)
-          .slice(0, 100)
-      : undefined;
+    const parseIds = (value: unknown): number[] | undefined =>
+      Array.isArray(value)
+        ? value
+            .map((id) => Number(id))
+            .filter((id) => Number.isInteger(id) && id > 0)
+            .slice(0, 100)
+        : undefined;
+    const jobIds = parseIds(body.jobIds);
+    const videoIds = parseIds(body.videoIds);
 
     const result = await retryPreviewJobs({
       userId: user.id,
       jobIds,
+      videoIds,
       includeUnsupported: body.includeUnsupported === true,
     });
 

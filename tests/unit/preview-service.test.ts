@@ -19,6 +19,9 @@ process.env.PREVIEW_CACHE_DIR = dir;
 process.env.PREVIEW_TOUCH_INTERVAL_MS = '0';
 process.env.DATABASE_URL ||= 'postgresql://megatube:megatube-dev-only@localhost:5433/megatube?schema=public';
 delete process.env.PREVIEW_DISABLED;
+// These tests pin the established generation contract; the default-off gate is
+// covered explicitly in preview-isolation.test.ts.
+process.env.PREVIEW_AUTO_GENERATE = '1';
 
 let svc: typeof import('@/lib/preview/service');
 let generationVersion: string;
@@ -364,6 +367,46 @@ test('meta: kill switch answers without any work', async () => {
     assert.equal(deps.ensureCalls.length, 0);
   } finally {
     delete process.env.PREVIEW_DISABLED;
+  }
+});
+
+test('meta: automatic generation archived when explicitly disabled — no enqueue, ready artifact still served', async () => {
+  const previous = process.env.PREVIEW_AUTO_GENERATE;
+  process.env.PREVIEW_AUTO_GENERATE = '0';
+  try {
+    clean();
+    const queue = stubQueue();
+    const deps = makeDeps({ queue, warmCache: true });
+    const res = await svc.handlePreviewMeta(USER, '7', { want: 'hover,timeline' }, deps);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as {
+      status: string;
+      errorCode: string | null;
+      reason: string | null;
+      timeline: { status: string; reason: string | null } | null;
+    };
+    assert.equal(body.status, 'unavailable');
+    assert.equal(body.errorCode, 'auto_generation_disabled');
+    assert.equal(body.timeline?.status, 'unavailable');
+    assert.equal(body.timeline?.reason, 'auto-generation-disabled');
+    assert.equal(deps.ensureCalls.length, 0, 'no durable job is ensured');
+    assert.equal(deps.state.woken, 0, 'worker is not woken');
+    assert.equal(queue.calls.length, 0, 'timeline queue receives nothing');
+
+    // Existing artifacts remain usable even while automatic generation is off.
+    clean();
+    readySidecar();
+    fs.writeFileSync(path.join(dir, '7.preview.mp4'), Buffer.alloc(100, 1));
+    const readyRes = await svc.handlePreviewMeta(USER, '7', {}, makeDeps());
+    const readyBody = (await readyRes.json()) as {
+      status: string;
+      hover: { url: string } | null;
+    };
+    assert.equal(readyBody.status, 'ready');
+    assert.equal(readyBody.hover?.url, '/api/preview/7');
+  } finally {
+    if (previous === undefined) delete process.env.PREVIEW_AUTO_GENERATE;
+    else process.env.PREVIEW_AUTO_GENERATE = previous;
   }
 });
 

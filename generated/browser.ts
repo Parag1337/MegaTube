@@ -93,3 +93,39 @@ export type SavedFolder = Prisma.SavedFolderModel
  * No analytics, no sessions, no watch-time tracking.
  */
 export type WatchHistory = Prisma.WatchHistoryModel
+/**
+ * Model DownloadBatch
+ * Durable batch-download record. The byte transfers themselves remain
+ * process-local (lib/download-jobs.ts) because an HTTP response cannot
+ * survive a restart; these rows are the durable accounting layer so a
+ * browser refresh or backend restart never silently loses a selected video.
+ * One row per (user, batch); items are independently tracked.
+ */
+export type DownloadBatch = Prisma.DownloadBatchModel
+/**
+ * Model DownloadBatchItem
+ * One video inside a durable batch. `jobId` points at the process-local
+ * transfer; after a restart it becomes stale and is reconciled to `failed`
+ * (never left as a false `completed`).
+ */
+export type DownloadBatchItem = Prisma.DownloadBatchItemModel
+/**
+ * Model UndownloadedVideo
+ * Durable "could not download" list. Separate from process-local transfer
+ * state on purpose: it survives refreshes, restarts and Render deploys.
+ * One row per (user, video); repeated failures update it instead of
+ * duplicating. Rows expire after seven days by default and are swept
+ * opportunistically on list/record operations (no background scheduler).
+ */
+export type UndownloadedVideo = Prisma.UndownloadedVideoModel
+/**
+ * Model RandomThumbnailJob
+ * Durable "Assign Random" thumbnail jobs (Change Thumbnail quick path).
+ * One row per accepted request; the worker-independent processor in
+ * lib/thumbs/random-assign.ts picks a fresh timestamp, extracts one
+ * usable frame via bounded MEGA windows, and applies it through the
+ * same custom-thumbnail override path as manual saves. Rows left
+ * pending/generating by a restart are resumed at startup. Duplicate
+ * clicks converge: an active job for (video, user) is returned as-is.
+ */
+export type RandomThumbnailJob = Prisma.RandomThumbnailJobModel

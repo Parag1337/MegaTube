@@ -17,7 +17,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { faststartVerdict } from './mp4-index';
-import { previewProcessKillGraceMs } from './config';
+import { previewH264Encoder, previewProcessKillGraceMs } from './config';
 
 export function ffmpegPath(): string {
   return process.env.FFMPEG_PATH && process.env.FFMPEG_PATH.length > 0 ? process.env.FFMPEG_PATH : 'ffmpeg';
@@ -56,6 +56,7 @@ export async function runProcess(
   timeoutMs: number,
   captureStdout = false,
   signal?: AbortSignal,
+  onStdoutChunk?: (chunk: Buffer) => void,
 ): Promise<RunResult> {
   return new Promise<RunResult>((resolve) => {
     const empty = (aborted: boolean, timedOut: boolean): RunResult => ({
@@ -72,7 +73,7 @@ export async function runProcess(
     }
 
     const child = spawn(cmd, args, {
-      stdio: ['ignore', captureStdout ? 'pipe' : 'ignore', 'pipe'],
+      stdio: ['ignore', captureStdout || onStdoutChunk ? 'pipe' : 'ignore', 'pipe'],
     });
     const stderrChunks: Buffer[] = [];
     let stderrLen = 0;
@@ -92,8 +93,14 @@ export async function runProcess(
         stderrLen -= dropped.length;
       }
     });
-    if (captureStdout) {
+    if (captureStdout || onStdoutChunk) {
       child.stdout.on('data', (chunk: Buffer) => {
+        try {
+          onStdoutChunk?.(chunk);
+        } catch {
+          // progress reporting must never break the encode
+        }
+        if (!captureStdout) return;
         // Bounded: rawvideo 32x32 rgb24 frames only (3 frames = 9 KB).
         if (stdoutLen > 256 * 1024) return;
         stdoutChunks.push(chunk);
@@ -168,6 +175,40 @@ export async function runFfmpeg(
     timeoutMs,
     captureStdout,
     signal,
+  );
+}
+
+/**
+ * Run ffmpeg with `-progress pipe:1` and report each `out_time_ms` sample
+ * to `onProgressMs` (microseconds, as reported by ffmpeg). Used by the
+ * montage encode so the dashboard shows real encode progress instead of
+ * an invented percentage.
+ */
+export async function runFfmpegWithProgress(
+  args: string[],
+  timeoutMs: number,
+  signal: AbortSignal | undefined,
+  onProgressMs: (outTimeMs: number) => void,
+): Promise<RunResult> {
+  let carry = '';
+  const onChunk = (chunk: Buffer): void => {
+    carry += chunk.toString('utf8');
+    let nl = carry.indexOf('\n');
+    while (nl >= 0) {
+      const line = carry.slice(0, nl).trim();
+      carry = carry.slice(nl + 1);
+      const m = /^out_time_ms=(\d+)$/.exec(line);
+      if (m) onProgressMs(Number(m[1]));
+      nl = carry.indexOf('\n');
+    }
+  };
+  return runProcess(
+    ffmpegPath(),
+    ['-hide_banner', '-nostdin', '-v', 'error', '-progress', 'pipe:1', '-nostats', ...args],
+    timeoutMs,
+    false,
+    signal,
+    onChunk,
   );
 }
 
@@ -254,6 +295,8 @@ export interface EncodeMontageOptions {
   outPath: string;
   timeoutMs: number;
   signal?: AbortSignal;
+  /** Real encode progress 0..1 from ffmpeg `-progress` out_time. */
+  onProgress?: (fraction: number) => void;
 }
 
 /**
@@ -278,20 +321,39 @@ export async function encodeMontage(opts: EncodeMontageOptions): Promise<{ ok: b
   );
   const labels = opts.inputs.map((_, i) => `[v${i}]`).join('');
   const filter = `${normalized.join(';')};${labels}concat=n=${opts.inputs.length}:v=1:a=0[outv]`;
+  // Encoder probed from the host (lib/openh264 preferred, libx264 fallback);
+  // option sets differ: libopenh264 takes -rc_mode bitrate, libx264 a preset.
+  const encoder = previewH264Encoder();
+  if (!encoder) {
+    return { ok: false, detail: 'unsupported: no H.264 encoder (libopenh264/libx264) available on this host' };
+  }
+  const encoderArgs =
+    encoder === 'libopenh264'
+      ? ['-c:v', 'libopenh264', '-b:v', `${Math.round(opts.bitrateKbps)}k`, '-rc_mode', 'bitrate']
+      : ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', `${Math.round(opts.bitrateKbps)}k`];
   args.push(
     '-filter_complex', filter,
     '-map', '[outv]',
     '-an',
-    '-c:v', 'libopenh264',
+    ...encoderArgs,
     '-pix_fmt', 'yuv420p',
-    '-b:v', `${Math.round(opts.bitrateKbps)}k`,
-    '-rc_mode', 'bitrate',
     '-r', String(opts.fps),
     '-movflags', '+faststart',
     '-f', 'mp4',
     '-y', opts.outPath,
   );
-  const run = await runFfmpeg(args, opts.timeoutMs, false, opts.signal);
+  const expectedSec = opts.inputs.reduce((sum, i) => sum + Math.max(0.2, i.durationSec), 0);
+  const run = opts.onProgress
+    ? await runFfmpegWithProgress(args, opts.timeoutMs, opts.signal, (outMs) => {
+        if (expectedSec > 0) {
+          try {
+            opts.onProgress!(Math.min(1, Math.max(0, outMs / 1_000_000 / expectedSec)));
+          } catch {
+            // progress reporting must never break the encode
+          }
+        }
+      })
+    : await runFfmpeg(args, opts.timeoutMs, false, opts.signal);
   const ok = run.code === 0;
   return { ok, detail: ok ? 'encoded' : summarizeRun(run) };
 }

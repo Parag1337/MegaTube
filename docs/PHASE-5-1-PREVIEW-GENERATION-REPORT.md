@@ -350,3 +350,137 @@ Working tree clean except intentionally untracked `data/` (local cache) and
    desktop hover and mobile visibility behaviors.
 5. Merge `phase-5-1-preview-generation` to the integration branch (not `main`) when the
    above measurements are satisfactory.
+
+## 24. Phase A follow-up — P-01 rate limiting and P-02 artifact cleanup
+
+Addendum to this report: the two findings from the independent preview audit
+(`docs/INDEPENDENT-PREVIEW-AUDIT.md`) were fixed on `main` in the same working tree,
+without changing any API contract, queue behavior, or UI behavior. This section
+documents exactly what was added and how it is bounded.
+
+### 24.1 P-01 — preview rate limiting
+
+`lib/preview/rate-limit.ts` adds a dependency-free fixed-window limiter:
+
+- Keyed by the **server-derived authenticated user id + endpoint scope**, never by
+  video id, `want`, or any query parameter — changing the URL cannot dodge a limit.
+- Pure in-memory (`Map` of counters, fixed 60 s windows); **no database access** is
+  added for limiting. Expired buckets are pruned, and the map is hard-capped at
+  `PREVIEW_RATE_LIMIT_MAX_KEYS` (default 10,000; evicting expired, then oldest,
+  insertion order) so memory stays bounded.
+- Enforced in route handlers **after** `getCurrentUser()`/authorization, so
+  unauthenticated requests still receive the existing 401s and never consume a
+  limit token. Service-level auth and all response shapes are unchanged.
+- Over-limit responses are HTTP **429** with a standards-compliant `Retry-After`
+  (seconds until the window resets) plus `X-RateLimit-Limit` / `-Remaining` /
+  `-Reset` headers and `Cache-Control: no-store`.
+
+Scopes and defaults (each env-overridable, window always 60 s):
+
+| Scope | Route(s) | Default limit | Env override |
+|---|---|---|---|
+| `meta` | `GET /api/preview/[videoId]/meta` | 600/min | `PREVIEW_RATE_LIMIT_META_PER_MINUTE` |
+| `asset` | `GET /api/preview/[videoId]` (clip ranges), `/timeline`, `/timeline/vtt` | 1200/min | `PREVIEW_RATE_LIMIT_ASSET_PER_MINUTE` |
+| `admin-generate` | `POST /api/preview/admin/generate` | 4/min | `PREVIEW_RATE_LIMIT_ADMIN_GENERATE_PER_MINUTE` |
+| `admin-retry` | `POST /api/preview/admin/retry` | 10/min | `PREVIEW_RATE_LIMIT_ADMIN_RETRY_PER_MINUTE` |
+| `admin-settings` | `GET/PUT /api/preview/admin/settings` | 30/min | `PREVIEW_RATE_LIMIT_ADMIN_SETTINGS_PER_MINUTE` |
+| `admin-stats` | `GET /api/preview/admin/stats` | 120/min | `PREVIEW_RATE_LIMIT_ADMIN_STATS_PER_MINUTE` |
+
+Rationale for the numbers: 600/min allows polling meta for every video of a
+~600-video library within one minute (a single cold hover polls at ~0.5 req/s, an
+order of magnitude below the cap); 1200/min (20 req/s) comfortably covers clip
+range requests, sprites and VTT during playback; the admin generate scan is capped
+at 4/min to stop button/script spam; admin stats at 120/min is ~10× the dashboard's
+~5 s poll. Media/playback routes (`/api/media/*`, `/api/download/*`) are **not**
+limited — ordinary playback and navigation are never throttled. A kill switch
+`PREVIEW_RATE_LIMIT_DISABLED=1` disables all counters for tests/emergency use.
+
+**Per-process limitation (documented):** counters live in one Node process; each
+Next.js instance keeps its own budget and a restart (deploy, crash) clears them.
+No Redis or shared store was added (explicitly out of scope for this fix). A fixed
+window also permits a ~2× burst across a window boundary, which is acceptable for
+abuse mitigation rather than hard SLA enforcement.
+
+### 24.2 P-02 — failed/aborted artifact cleanup
+
+`cleanupFailedPreviewArtifacts()` in `lib/preview/cache.ts` reclaims artifacts that
+can never be served, plus temporaries left by failed, aborted, or killed jobs:
+
+- **Scope:** a single bounded `readdir` of the previews directory only, sorted and
+  capped at `PREVIEW_ARTIFACT_CLEANUP_MAX_ENTRIES` (default 10,000; clamped
+  100–200,000). Only names matching known preview patterns are considered; nothing
+  outside the directory, and no unrelated file, is scanned or deleted.
+- **Grace:** entries newer than `PREVIEW_ARTIFACT_CLEANUP_GRACE_MS` (default
+  30 min, 3× the 10 min per-job deadline; clamped 0–7 days) are always skipped, so
+  a live worker in another process can never have files pulled out from under it.
+- **Removed:** stale generation work dirs (`<id>.tmp-*/`), interrupted atomic
+  temp writes (`<id>.<name>.<pid>.tmp`), published clips (`<id>.preview.mp4`) whose
+  sidecar is missing/failed/non-current-version/non-hover, and orphan sprites
+  (`<id>.sprite.jpg`) not referenced by a current timeline sidecar.
+- **Preserved:** sidecars (never deleted here, except interrupted `.tmp` writes —
+  failure diagnostics and valid timeline metadata survive), sprites referenced by
+  timeline sidecars, clips with a current ready-hover sidecar, files inside the
+  grace window, **active streams** (skipped via the existing reader refcount), and
+  **in-process live work dirs** via a new registry
+  (`registerPreviewWorkDir`/`unregisterPreviewWorkDir`, wired into
+  `lib/preview/source.ts` around `mkdtemp`/teardown; the orphan sweep also skips
+  registered dirs).
+- **Scheduling:** once per server start in `instrumentation.ts` (before the
+  preview worker starts), and before each periodic LRU eviction inside
+  `maybeEvictPreviewCache()`. It never runs in the queue worker's critical path,
+  never throws (failures are counted, logged once, and swallowed), and is
+  idempotent — repeated passes are safe.
+- Queue rows, retry/lease/fencing/recovery behavior are untouched; cleanup is a
+  disk-space reclamation pass, not a substitute for queue bookkeeping.
+
+### 24.3 Changed files
+
+- New: `lib/preview/rate-limit.ts`, `tests/unit/preview-rate-limit.test.ts`,
+  `tests/unit/preview-cleanup.test.ts`.
+- Modified: `lib/preview/cache.ts` (cleanup + registry), `lib/preview/config.ts`
+  (grace/maxEntries config), `lib/preview/source.ts` (work-dir registration),
+  `instrumentation.ts` (startup cleanup), and the 8 preview route handlers
+  (`meta`, clip, `timeline`, `timeline/vtt`, `admin/{generate,retry,settings,stats}`)
+  for the limit checks.
+
+### 24.4 Test results (Phase A)
+
+New regression suites, all on temp/isolated `PREVIEW_CACHE_DIR` fixtures (no real
+user data, no queue rows, no MEGA access):
+
+- `tests/unit/preview-rate-limit.test.ts` — 9 tests: under-limit success; 429 +
+  `Retry-After` on exceed; window reset without sleeping; per-user isolation;
+  key is user+scope (not video id/params); playback/asset budgets independent of
+  meta; separate admin-generate bucket; kill switch; bounded bucket map.
+- `tests/unit/preview-cleanup.test.ts` — 14 tests: failed generation removes its
+  work dir; aborted/deadline runs leave no temp residue; stale work dirs and
+  interrupted atomic temps reclaimed after grace; a live work dir never cleaned
+  even when old; actively streamed unservable clip never cleaned mid-stream;
+  valid preview + sprite + sidecar survive; failed hover cleans only its clip and
+  preserves timeline sprite + sidecar; sprite without a timeline reference is
+  reclaimed; old orphaned assets without a sidecar reclaimed; recent orphans
+  preserved until grace elapses; idempotent repeated passes; bounded to known
+  preview patterns; failures counted and swallowed (never crash); `maxEntries`
+  bounds one pass.
+
+### 24.5 Verification (re-run after Phase A)
+
+| Check | Result | Baseline (§20 / final report) |
+|---|---|---|
+| `npm run test:unit` | **733 passed, 0 failed** | 689/710 pass (grew with later features); +23 = the new suites |
+| `npm run test:integration` | **17 passed, 5 skipped, 0 failed** | identical (5 skipped = real-MEGA creds) |
+| Targeted preview/media suite | **235 passed, 0 failed** | all existing preview tests unchanged and passing |
+| `npx tsc --noEmit` | Clean | Clean |
+| `npx eslint` (all changed files) | Clean | Clean |
+| `npm run build` | Success (Next.js 16.3.4, Turbopack) | Success |
+
+### 24.6 Limitations and residual risk
+
+- Rate limiting is per-process and reset on restart (see §24.1); multi-instance
+  deployments get one budget per instance.
+- Cleanup reclaims nothing until the 30-min grace elapses, so post-crash disk is
+  not reclaimed instantly; that is deliberate (safety over speed).
+- Cleanup never deletes sidecars, so a `failed` sidecar stays until the video is
+  regenerated or its cache is LRU-evicted — intentional, it preserves diagnostics.
+- Not done (out of scope by instruction): Redis/distributed limiting, R2 or a
+  persistent Render disk for artifacts, queue redesign, UI changes.

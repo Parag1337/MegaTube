@@ -14,6 +14,7 @@ import { createTestDatabase } from '../unit/helpers/test-db';
 
 const db = createTestDatabase('preview-reauth-claim');
 process.env.DATABASE_URL = db.url;
+process.env.PREVIEW_AUTO_GENERATE = '1';
 process.env.PREVIEW_WORKER_DISABLED = '1';
 process.env.PG_KEEPALIVE_MIN = '0';
 

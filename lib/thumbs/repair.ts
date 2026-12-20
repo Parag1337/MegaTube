@@ -34,6 +34,7 @@ import { getTemporaryDownloadUrl } from '../mega/account';
 import { withMegaSession } from '../sync/session-cache';
 import { keepAliveFetch } from '../net-resilience';
 import { MEGA_ACCOUNT_STATUSES } from '../megaAccounts';
+import { readThumbIdentity, thumbIdentityMatches, writeThumbIdentity } from './identity';
 
 const execFileAsync = promisify(execFile);
 
@@ -476,6 +477,7 @@ export async function repairVideoThumbnail(
       duration: true,
       thumbnail: true,
       thumbnailAvailable: true,
+      thumbnailOverrideAt: true,
       megaAccount: { select: { id: true, encryptedSession: true } },
     },
   });
@@ -484,10 +486,31 @@ export async function repairVideoThumbnail(
     return { videoId, status: 'not-found', detail: 'source unavailable', elapsedMs: elapsedMs() };
   }
 
+  // A user-selected custom thumbnail is the active poster: automatic
+  // repair must never overwrite the displayed thumbnail while it is set.
+  // (An explicit forced repair still refreshes the underlying automatic
+  // file, but the custom file keeps serving until Reset is used.)
+  if (video.thumbnailOverrideAt && !opts?.force) {
+    return {
+      videoId,
+      status: 'skipped-good',
+      title: video.title,
+      detail: 'custom thumbnail active',
+      elapsedMs: elapsedMs(),
+    };
+  }
+
   let repairType: RepairStatus = 'repaired';
   if (!opts?.force) {
     const existing = await existingThumbPath(video.id);
-    if (existing && verdictThumbMean(await thumbMeanBrightness(existing)) === 'usable') {
+    // A stamped file that no longer matches this row's node/bytes is
+    // provably another incarnation's poster: never skip-good on it.
+    const stamp = existing ? readThumbIdentity(thumbsDir(), video.id) : null;
+    const stampInvalid =
+      stamp !== null &&
+      existing !== null &&
+      !thumbIdentityMatches(stamp, video.megaNodeId, await fs.promises.readFile(existing).catch(() => Buffer.alloc(0)));
+    if (existing && !stampInvalid && verdictThumbMean(await thumbMeanBrightness(existing)) === 'usable') {
       return { videoId, status: 'skipped-good', title: video.title, elapsedMs: elapsedMs() };
     }
     if (!existing) {
@@ -549,6 +572,8 @@ export async function repairVideoThumbnail(
     }
     // Remove a stale sibling extension so exactly one file backs the video.
     await fs.promises.rm(path.join(thumbsDir(), `${video.id}.png`), { force: true });
+    // Stamp the extracted frame with the node it was extracted from.
+    writeThumbIdentity(thumbsDir(), video.id, video.megaNodeId, await fs.promises.readFile(dest));
     await prisma.video.update({
       where: { id: video.id },
       data: { thumbnail: `/api/media/thumbs/${video.id}`, thumbnailAvailable: true },

@@ -26,15 +26,77 @@ interface PreviewStats {
     stage: string | null;
     startedAt: string | null;
   } | null;
+  active: Array<{
+    jobId: number;
+    videoId: number;
+    title: string;
+    thumbnail: string;
+    stage: string | null;
+    progressPercent: number | null;
+    bytesDone: string | null;
+    bytesTotal: string | null;
+    startedAt: string | null;
+    attempts: number;
+  }>;
 }
 
 interface FailureItem {
   jobId: number;
   videoId: number;
+  title: string;
+  thumbnail: string;
   status: string;
+  stage: string | null;
   errorCode: string | null;
   lastError: string | null;
   attempts: number;
+  completedAt: string | null;
+  queuedAt: string;
+}
+
+interface JobListItem {
+  jobId: number;
+  videoId: number;
+  title: string;
+  thumbnail: string;
+  status: string;
+  stage: string | null;
+  attempts: number;
+  errorCode: string | null;
+  lastError: string | null;
+  queuedAt: string;
+  completedAt: string | null;
+  updatedAt: string;
+}
+
+const STAGE_LABELS: Record<string, string> = {
+  claimed: 'Queued',
+  acquiring: 'Downloading from MEGA',
+  'probing-duration': 'Analysing video',
+  'scene-selection': 'Selecting representative scenes',
+  timeline: 'Generating timeline',
+  encoding: 'Encoding preview',
+  publishing: 'Saving and verifying preview',
+};
+
+function stageLabel(stage: string | null): string {
+  if (!stage) return 'Queued';
+  return STAGE_LABELS[stage] ?? stage;
+}
+
+function formatElapsed(startedAt: string | null): string {
+  if (!startedAt) return '—';
+  const ms = Math.max(0, Date.now() - Date.parse(startedAt));
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${m}m ${s % 60}s` : `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+function formatWhen(iso: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return Number.isFinite(d.getTime()) ? d.toLocaleString() : '—';
 }
 
 const POLL_MS = 5000;
@@ -71,7 +133,12 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleteStarted, setDeleteStarted] = useState(false);
   const [deleteProgress, setDeleteProgress] = useState<string | null>(null);
+  const [pollTick, setPollTick] = useState(0);
+  const [speeds, setSpeeds] = useState<Map<number, number>>(new Map());
   const mountedRef = useRef(true);
+  // Previous poll's byte counters, for download-speed derivation between
+  // successive polls (bytes delta / elapsed). Labelled as an estimate.
+  const speedRef = useRef(new Map<number, { bytes: number; at: number }>());
 
   const heading = (
     <h2 id="preview-heading" className={hideHeader ? 'sr-only' : 'text-[15px] font-semibold'}>
@@ -88,8 +155,28 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
       }
       const data = (await res.json()) as { stats: PreviewStats; failures: FailureItem[] };
       if (!mountedRef.current) return;
+      // Derive per-job download speeds from byte-counter deltas since the
+      // previous poll (smoothed), for display as labelled estimates.
+      const now = Date.now();
+      const nextSpeeds = new Map<number, number>();
+      const seen = new Set<number>();
+      for (const a of data.stats.active ?? []) {
+        seen.add(a.jobId);
+        const bytes = a.bytesDone ? Number(a.bytesDone) : null;
+        const prev = speedRef.current.get(a.jobId);
+        if (bytes !== null && prev && bytes >= prev.bytes && now > prev.at) {
+          const inst = (bytes - prev.bytes) / ((now - prev.at) / 1000);
+          if (inst > 0) nextSpeeds.set(a.jobId, inst);
+        }
+        speedRef.current.set(a.jobId, { bytes: bytes ?? prev?.bytes ?? 0, at: now });
+      }
+      for (const id of [...speedRef.current.keys()]) {
+        if (!seen.has(id)) speedRef.current.delete(id);
+      }
+      setSpeeds(nextSpeeds);
       setStats(data.stats);
       setFailures(data.failures ?? []);
+      setPollTick((t) => t + 1);
       setError(null);
     } catch {
       if (mountedRef.current) setError('Preview statistics are unavailable.');
@@ -151,7 +238,7 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
           setNotice(typeof data.error === 'string' ? data.error : 'Action failed.');
           return false;
         }
-        if (name === 'generate') {
+        if (name === 'generate' || name === 'reconcile') {
           const r = (data.result ?? {}) as Record<string, number>;
           setNotice(
             `Queued ${r.enqueued ?? 0} job(s). ${r.skippedComplete ?? 0} preview(s) already complete, ` +
@@ -292,10 +379,69 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
 
       <p className="mt-3 text-[12px] text-muted">
         Oldest queued job: {formatAge(stats.oldestPendingAgeMs)}.
-        {stats.current
-          ? ` Currently generating: ${stats.current.title}${stats.current.stage ? ` (${stats.current.stage})` : ''}.`
-          : ' Nothing is generating right now.'}
       </p>
+
+      <div className="mt-4">
+        <h3 className="text-[13px] font-semibold text-foreground">Currently generating</h3>
+        {stats.active.length === 0 ? (
+          <p className="mt-1 text-[12px] text-muted">Nothing is generating right now.</p>
+        ) : (
+          <ul className="mt-2 space-y-3">
+            {stats.active.map((a) => {
+              const speed = speeds.get(a.jobId) ?? null;
+              const doneBytes = a.bytesDone ? Number(a.bytesDone) : null;
+              const totalBytes = a.bytesTotal ? Number(a.bytesTotal) : null;
+              const etaSec =
+                speed && speed > 0 && doneBytes !== null && totalBytes !== null && totalBytes > doneBytes
+                  ? Math.round((totalBytes - doneBytes) / speed)
+                  : null;
+              return (
+                <li key={a.jobId} className="flex gap-3 rounded-xl bg-surface-raised p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={a.thumbnail}
+                    alt=""
+                    className="h-12 w-20 shrink-0 rounded-lg object-cover"
+                    loading="lazy"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium text-foreground">
+                      {a.title} <span className="text-muted">#{a.videoId}</span>
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-muted">
+                      {stageLabel(a.stage)}
+                      {a.progressPercent !== null ? ` · ${Math.round(a.progressPercent)}%` : ''}
+                      {doneBytes !== null
+                        ? ` · ${formatBytes(doneBytes)}${totalBytes !== null ? ` / ${formatBytes(totalBytes)}` : ''}`
+                        : ''}
+                      {speed ? ` · ~${formatBytes(speed)}/s` : ''}
+                      {` · elapsed ${formatElapsed(a.startedAt)}`}
+                      {etaSec !== null ? ` · ~${etaSec}s remaining (estimate)` : ''}
+                    </p>
+                    <div
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={a.progressPercent ?? undefined}
+                      aria-label={`${stageLabel(a.stage)} progress`}
+                      className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-overlay"
+                    >
+                      {a.progressPercent !== null ? (
+                        <div
+                          className="h-full rounded-full bg-accent transition-[width] duration-700"
+                          style={{ width: `${Math.min(100, Math.max(0, a.progressPercent))}%` }}
+                        />
+                      ) : (
+                        <div className="h-full w-full animate-pulse rounded-full bg-accent/50" />
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button
@@ -305,6 +451,14 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
           className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-50"
         >
           {busy === 'generate' ? 'Queueing…' : 'Generate Missing Previews'}
+        </button>
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() => void action('reconcile', () => fetch('/api/preview/admin/reconcile', { method: 'POST' }))}
+          className="inline-flex h-9 items-center rounded-full bg-surface-raised px-4 text-sm font-medium text-foreground hover:bg-surface-overlay disabled:opacity-50"
+        >
+          {busy === 'reconcile' ? 'Reconciling…' : 'Reconcile previews'}
         </button>
         <button
           type="button"
@@ -348,6 +502,10 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
         </button>
       </div>
 
+      <p className="mt-2 text-[12px] text-muted">
+        Pausing stops new jobs from starting; a job already running is allowed to finish.
+      </p>
+
       <label className="mt-4 flex items-start gap-2 text-[13px]">
         <input
           type="checkbox"
@@ -370,18 +528,42 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
         </p>
       )}
 
+      <PreviewJobsBrowser refreshKey={pollTick} onChanged={() => void load()} />
+
       {failures.length > 0 && (
         <details className="mt-4">
           <summary className="cursor-pointer text-[13px] font-medium text-foreground">
             Failed and unsupported previews ({failures.length})
           </summary>
-          <ul className="mt-2 space-y-1 text-[12px] text-muted">
+          <ul className="mt-2 space-y-2 text-[12px] text-muted">
             {failures.map((f) => (
-              <li key={f.jobId} className="flex flex-wrap gap-x-2">
-                <span className="font-medium text-foreground">#{f.videoId}</span>
-                <span>{f.status}</span>
-                <span>{f.errorCode ?? 'unknown'}</span>
-                <span className="truncate">{f.lastError ?? 'No reason recorded.'}</span>
+              <li key={f.jobId} className="flex items-center gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.thumbnail} alt="" className="h-8 w-14 shrink-0 rounded object-cover" loading="lazy" />
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium text-foreground">{f.title}</span>{' '}
+                  <span>#{f.videoId}</span> <span>{f.status}</span>
+                  {f.stage ? <span>· {stageLabel(f.stage)}</span> : null}
+                  <span> · {f.errorCode ?? 'unknown'}</span>
+                  <span> · attempts {f.attempts}</span>
+                  <span className="block truncate">{f.lastError ?? 'No reason recorded.'}</span>
+                </span>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() =>
+                    void action('retry', () =>
+                      fetch('/api/preview/admin/retry', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ jobIds: [f.jobId], includeUnsupported: true }),
+                      }),
+                    )
+                  }
+                  className="inline-flex h-7 shrink-0 items-center rounded-full bg-surface-raised px-3 text-[12px] font-medium text-foreground hover:bg-surface-overlay disabled:opacity-50"
+                >
+                  Retry
+                </button>
               </li>
             ))}
           </ul>
@@ -462,6 +644,211 @@ export function PreviewManagement({ hideHeader = false }: { hideHeader?: boolean
         </div>
       )}
     </section>
+  );
+}
+
+type JobsTab = 'pending' | 'completed' | 'failed';
+
+const JOBS_TABS: Array<{ id: JobsTab; label: string }> = [
+  { id: 'pending', label: 'Pending queue' },
+  { id: 'completed', label: 'Completed previews' },
+  { id: 'failed', label: 'Failed previews' },
+];
+
+/**
+ * Searchable, paginated job lists (pending queue / completed / failed)
+ * backed by GET /api/preview/admin/jobs. Refreshes on the parent's poll
+ * tick so running jobs visibly advance without a manual reload.
+ */
+function PreviewJobsBrowser({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
+  const [tab, setTab] = useState<JobsTab>('pending');
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<JobListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [playingId, setPlayingId] = useState<number | null>(null);
+  const [retryBusy, setRetryBusy] = useState<number | null>(null);
+  const pageSize = 10;
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedQuery(query.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams({ status: tab, page: String(page), pageSize: String(pageSize) });
+    if (debouncedQuery) params.set('q', debouncedQuery);
+    fetch(`/api/preview/admin/jobs?${params.toString()}`, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { result?: { total: number; items: JobListItem[] } };
+        if (cancelled || !data.result) return;
+        setItems(data.result.items);
+        setTotal(data.result.total);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, page, debouncedQuery, refreshKey]);
+
+  const retryOne = useCallback(
+    async (jobId: number) => {
+      setRetryBusy(jobId);
+      try {
+        await fetch('/api/preview/admin/retry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jobIds: [jobId], includeUnsupported: true }),
+        });
+        onChanged();
+      } catch {
+        // surfaced by the parent poll's error state on next load
+      } finally {
+        setRetryBusy(null);
+      }
+    },
+    [onChanged],
+  );
+
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+
+  return (
+    <div className="mt-5">
+      <div className="flex flex-wrap items-center gap-2">
+        {JOBS_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => {
+              setTab(t.id);
+              setPage(1);
+            }}
+            aria-pressed={tab === t.id}
+            className={`inline-flex h-8 items-center rounded-full px-3 text-[12px] font-medium ${
+              tab === t.id
+                ? 'bg-accent text-white'
+                : 'bg-surface-raised text-foreground hover:bg-surface-overlay'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search titles…"
+          aria-label="Search preview jobs by title"
+          className="ml-auto h-8 w-48 rounded-full border border-border bg-surface px-3 text-[12px] text-foreground"
+        />
+      </div>
+
+      {items.length === 0 ? (
+        <p className="mt-3 text-[12px] text-muted">No jobs in this view.</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {items.map((item, i) => (
+            <li key={item.jobId} className="flex items-center gap-3 rounded-xl bg-surface-raised p-2.5">
+              {tab === 'pending' ? (
+                <span className="w-6 shrink-0 text-center text-[12px] font-medium tabular-nums text-muted">
+                  {(page - 1) * pageSize + i + 1}
+                </span>
+              ) : null}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.thumbnail} alt="" className="h-9 w-16 shrink-0 rounded-md object-cover" loading="lazy" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium text-foreground">
+                  {item.title} <span className="text-muted">#{item.videoId}</span>
+                </span>
+                <span className="block text-[12px] text-muted">
+                  {item.status}
+                  {item.stage ? ` · ${stageLabel(item.stage)}` : ''}
+                  {` · attempts ${item.attempts} · ${formatWhen(item.completedAt ?? item.updatedAt)}`}
+                  {item.errorCode ? ` · ${item.errorCode}` : ''}
+                </span>
+                {item.lastError ? <span className="block truncate text-[12px] text-muted">{item.lastError}</span> : null}
+              </span>
+              {tab === 'completed' ? (
+                <button
+                  type="button"
+                  onClick={() => setPlayingId(item.videoId)}
+                  className="inline-flex h-7 shrink-0 items-center rounded-full bg-surface-overlay px-3 text-[12px] font-medium text-foreground hover:opacity-90"
+                >
+                  Play preview
+                </button>
+              ) : null}
+              {tab === 'failed' ? (
+                <button
+                  type="button"
+                  disabled={retryBusy === item.jobId}
+                  onClick={() => void retryOne(item.jobId)}
+                  className="inline-flex h-7 shrink-0 items-center rounded-full bg-surface-overlay px-3 text-[12px] font-medium text-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  {retryBusy === item.jobId ? 'Retrying…' : 'Retry'}
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-3 flex items-center gap-2 text-[12px] text-muted">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => setPage((p) => Math.max(1, p - 1))}
+          className="inline-flex h-7 items-center rounded-full bg-surface-raised px-3 font-medium text-foreground disabled:opacity-50"
+        >
+          Previous
+        </button>
+        <span>
+          Page {page} of {pages} ({total} job{total === 1 ? '' : 's'})
+        </span>
+        <button
+          type="button"
+          disabled={page >= pages}
+          onClick={() => setPage((p) => Math.min(pages, p + 1))}
+          className="inline-flex h-7 items-center rounded-full bg-surface-raised px-3 font-medium text-foreground disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
+
+      {playingId !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Preview playback"
+          onClick={() => setPlayingId(null)}
+        >
+          <div className="w-full max-w-2xl px-4" onClick={(e) => e.stopPropagation()}>
+            <video
+              src={`/api/preview/${playingId}`}
+              controls
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="w-full rounded-2xl bg-black"
+            />
+            <button
+              type="button"
+              onClick={() => setPlayingId(null)}
+              className="mt-3 inline-flex h-8 items-center rounded-full bg-surface-raised px-4 text-[12px] font-medium text-foreground"
+            >
+              Close preview
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

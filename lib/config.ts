@@ -9,5 +9,5 @@ export function videosPerPage(): number {
 
 export function previewDelayMs(): number {
   const n = Number(process.env.PREVIEW_DELAY_MS);
-  return Number.isFinite(n) && n > 0 ? n : 400;
+  return Number.isFinite(n) && n > 0 ? n : 600;
 }

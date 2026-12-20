@@ -8,6 +8,12 @@ import { MEGA_ACCOUNT_STATUSES } from '@/lib/megaAccounts';
 import { decryptSecret } from '@/lib/mega/envelope';
 import { withMegaSession } from '@/lib/sync/session-cache';
 import { getPrivateNodeImage } from '@/lib/mega/attributes';
+import {
+  readThumbIdentity,
+  thumbIdentityMatches,
+  writeThumbIdentity,
+} from '@/lib/thumbs/identity';
+import { findCustomThumbnail } from '@/lib/thumbs/custom';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +57,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           id: true,
           thumbnail: true,
           thumbnailAvailable: true,
+          thumbnailOverrideAt: true,
+          megaNodeId: true,
           megaFa: true,
           fileKeyEncrypted: true,
           megaAccount: { select: { id: true, userId: true, status: true, encryptedSession: true } },
@@ -86,31 +94,77 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       headers: { 'Server-Timing': [...timing, mark('total', tAll)].join(', ') },
     });
   }
+  // User-selected custom thumbnail override wins over every automatic
+  // source. The DB flag is authoritative; a missing file falls through
+  // to the normal heal/original path instead of breaking the poster.
+  if (video.thumbnailOverrideAt) {
+    const custom = findCustomThumbnail(videoId);
+    if (custom) {
+      const stream = createReadStream(custom.absPath);
+      const webStream = Readable.toWeb(stream) as unknown as ReadableStream<Uint8Array>;
+      const contentType =
+        custom.ext === 'png' ? 'image/png' : custom.ext === 'webp' ? 'image/webp' : 'image/jpeg';
+      return withTiming(
+        new Response(webStream, {
+          headers: {
+            'Content-Type': contentType,
+            ETag: `"ct-${videoId}-${custom.size}-${Math.round(custom.mtimeMs)}"`,
+            // The persisted thumbnail URL is versioned (?v=<override ts>)
+            // while an override is active, so caching this body for an
+            // hour cannot strand a stale poster after the next change.
+            'Cache-Control': 'private, max-age=3600, stale-while-revalidate=86400',
+          },
+        }),
+        timing,
+        tAll,
+      );
+    }
+  }
   // Phase 1 perf: the two local file probes are independent.
   const tFs = performance.now();
-  const [hasPng, hasJpg] = await Promise.all([
-    readableFile(path.join(THUMBS_DIR, `${videoId}.png`)),
-    readableFile(path.join(THUMBS_DIR, `${videoId}.jpg`)),
-  ]);
+  const [pngStat, jpgStat] = await Promise.all([statThumb(videoId, 'png'), statThumb(videoId, 'jpg')]);
   timing.push(mark('fs', tFs));
-  if (hasPng) {
-    return withTiming(serveThumbFile(videoId, 'png'), timing, tAll);
+  // Legacy data may hold both extensions for one id (writers now delete
+  // the sibling). Serve the newest file rather than a fixed extension:
+  // the stale sibling is always the older leftover.
+  const candidate =
+    pngStat && jpgStat
+      ? pngStat.mtimeMs >= jpgStat.mtimeMs
+        ? pngStat
+        : jpgStat
+      : (pngStat ?? jpgStat);
+  // Identity stamp check: files are keyed by numeric id alone, so a file
+  // left over from a previous database incarnation can carry another
+  // video's poster under this id. When a stamp exists and disagrees with
+  // this row's node or the file bytes, the file is provably not this
+  // video's thumbnail — never serve it; fall through to the heal below.
+  // Unstamped legacy files keep serving as before.
+  let stampInvalid = false;
+  if (candidate) {
+    const stamp = readThumbIdentity(THUMBS_DIR, videoId);
+    if (stamp) {
+      const bytes = await fsPromises
+        .readFile(path.join(THUMBS_DIR, `${videoId}.${candidate.ext}`))
+        .catch(() => null);
+      stampInvalid = !bytes || !thumbIdentityMatches(stamp, video.megaNodeId, bytes);
+    }
   }
-  if (hasJpg) {
-    return withTiming(serveThumbFile(videoId, 'jpg'), timing, tAll);
+  if (candidate && !stampInvalid) {
+    return withTiming(serveThumbFile(videoId, candidate.ext), timing, tAll);
   }
 
-  // No file on disk (missing, or removed as broken): without a MEGA-side
-  // thumbnail attribute there is nothing to heal from here - use the
-  // thumbnail repair action instead, which extracts a real video frame.
-  if (!video.thumbnailAvailable) {
+  // No usable file on disk (missing, removed as broken, or stamped as a
+  // different node's poster): without a MEGA-side thumbnail attribute
+  // there is nothing to heal from here - use the thumbnail repair action
+  // instead, which extracts a real video frame.
+  if (!candidate && !video.thumbnailAvailable) {
     return new NextResponse(null, { status: 404 });
   }
 
-  // thumbnailAvailable but no file on disk: the sync-time fetch failed
-  // transiently and sync never retries it (new videos only). Self-heal
-  // on demand: MEGA still has the attribute (owner session, same flow as
-  // sync), so fetch, store, and serve it now instead of 404ing forever.
+  // No usable file on disk: the sync-time fetch failed transiently and
+  // sync never retries it (new videos only). Self-heal on demand: MEGA
+  // still has the attribute (owner session, same flow as sync), so
+  // fetch, store, and serve it now instead of 404ing forever.
   let healed = healInflight.get(videoId);
   if (!healed) {
     healed = healThumbnail(video).finally(() => healInflight.delete(videoId));
@@ -129,12 +183,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   });
 }
 
-async function readableFile(absPath: string): Promise<boolean> {
+async function statThumb(
+  videoId: number,
+  ext: 'png' | 'jpg',
+): Promise<{ ext: 'png' | 'jpg'; mtimeMs: number } | null> {
   try {
-    const stat = await fsPromises.stat(absPath);
-    return stat.isFile() && stat.size > 0;
+    const stat = await fsPromises.stat(path.join(THUMBS_DIR, `${videoId}.${ext}`));
+    return stat.isFile() && stat.size > 0 ? { ext, mtimeMs: stat.mtimeMs } : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -163,6 +220,7 @@ function serveThumbFile(videoId: number, ext: string): Response {
 
 async function healThumbnail(video: {
   id: number;
+  megaNodeId: string | null;
   megaFa: string | null;
   fileKeyEncrypted: string | null;
   megaAccount: { id: number; encryptedSession: string };
@@ -183,6 +241,12 @@ async function healThumbnail(video: {
     const ext = image.mimeType === 'image/png' ? ('png' as const) : ('jpg' as const);
     await fsPromises.mkdir(THUMBS_DIR, { recursive: true });
     await fsPromises.writeFile(path.join(THUMBS_DIR, `${video.id}.${ext}`), image.data);
+    // Exactly one file backs a video, and it is stamped with its node so
+    // a later database rebuild cannot silently re-home it to another id.
+    await fsPromises
+      .rm(path.join(THUMBS_DIR, `${video.id}.${ext === 'png' ? 'jpg' : 'png'}`), { force: true })
+      .catch(() => {});
+    writeThumbIdentity(THUMBS_DIR, video.id, video.megaNodeId, image.data);
     await prisma.video
       .update({ where: { id: video.id }, data: { thumbnail: `/api/media/thumbs/${video.id}` } })
       .catch(() => {});

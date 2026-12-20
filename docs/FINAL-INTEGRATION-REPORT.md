@@ -282,3 +282,32 @@ Clerk development keys remain in the existing `.env`; no secrets were added to t
 - Existing branches and historical worktrees were not deleted.
 - The untracked independent Solar audit remains at `docs/PHASE-5-1-INDEPENDENT-AUDIT.md`.
 - Nothing was pushed to GitHub and nothing was deployed to Render.
+
+## 10. Post-integration audit fix addendum (P-01 / P-02)
+
+After this report, the two findings from the independent preview audit
+(`docs/INDEPENDENT-PREVIEW-AUDIT.md`) were fixed in the same working tree on
+`main`, uncommitted. Full details, limits, and safety rules are in
+`docs/PHASE-5-1-PREVIEW-GENERATION-REPORT.md` §24:
+
+- **P-01** — per-user, per-scope fixed-window rate limiting for the preview
+  meta/asset and admin endpoints (in-memory, no DB, 429 + `Retry-After`).
+  Playback/download routes are not limited.
+- **P-02** — grace-based (30 min), bounded, idempotent cleanup of failed/aborted
+  preview artifacts at startup and before periodic LRU eviction; valid previews,
+  sidecars, active streams, and live work dirs are never touched.
+
+Re-verification after the fix (local DB at `127.0.0.1:5433`, never production):
+
+| Check | Result | Baseline (§5) |
+|---|---|---|
+| `npm run test:unit` | **733 passed, 0 failed** | 710 passed → +23 new audit-fix tests |
+| `npm run test:integration` | **17 passed, 5 skipped, 0 failed** | unchanged |
+| `npx tsc --noEmit` | Clean | Clean |
+| ESLint on changed files | Clean | Clean |
+| `npm run build` | Success | Success |
+
+Nothing was committed, pushed, deployed, or changed in production as part of the
+addendum; the new files (`lib/preview/rate-limit.ts`,
+`tests/unit/preview-*.test.ts`) and edits remain uncommitted working-tree
+changes.

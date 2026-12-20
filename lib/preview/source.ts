@@ -52,6 +52,8 @@ import {
 } from './config';
 import {
   isPreviewWorkDirActive,
+  previewsDir,
+  previewTmpDir,
   registerPreviewWorkDir,
   unregisterPreviewWorkDir,
 } from './cache';
@@ -134,9 +136,9 @@ export function withSourceTimeout<T>(
   });
 }
 
-/** Per-job temp directory: `<previewsDir>/<id>.tmp-<rand>/` (orphan-swept). */
+/** Per-job temp directory: `<previewsDir>/.tmp/<id>.tmp-<rand>/` (orphan-swept). */
 export async function createWorkDir(videoId: number): Promise<string> {
-  const base = path.join(previewsDirForTemp(), `${videoId}.tmp-`);
+  const base = path.join(previewTmpDir(), `${videoId}.tmp-`);
   await fs.promises.mkdir(path.dirname(base), { recursive: true });
   const dir = await fs.promises.mkdtemp(base);
   // P-02: a concurrent cleanup pass must never touch a live job's files.
@@ -145,8 +147,7 @@ export async function createWorkDir(videoId: number): Promise<string> {
 }
 
 function previewsDirForTemp(): string {
-  const override = process.env.PREVIEW_CACHE_DIR;
-  return override && override.length > 0 ? override : path.join(process.cwd(), 'data', 'previews');
+  return previewsDir();
 }
 
 /** Remove a temp directory tree (never throws). */
@@ -175,6 +176,7 @@ async function decryptRangeToFile(
   fileKey: Buffer,
   destPath: string,
   signal?: AbortSignal,
+  onBytes?: (chunkBytes: number) => void,
 ): Promise<number> {
   const timeoutMs = previewSourceTimeoutMs();
   // Own abort controller so a hard timeout can tear down the underlying
@@ -197,6 +199,11 @@ async function decryptRangeToFile(
     const counter = new Transform({
       transform(chunk: Buffer, _enc, cb) {
         written += chunk.length;
+        try {
+          onBytes?.(chunk.length);
+        } catch {
+          // progress reporting must never break acquisition
+        }
         cb(null, chunk);
       },
     });
@@ -557,6 +564,13 @@ export interface MontageSourceOptions {
    */
   prefetchedTransferBytes?: number;
   signal?: AbortSignal;
+  /**
+   * Live transfer progress: cumulative decrypted bytes (including any
+   * prefetched probe bytes) after each chunk/range, and the planned
+   * total once ranges are known (null before that / when unknowable).
+   * Callback must be fire-and-forget safe — errors are swallowed.
+   */
+  onTransfer?: (bytesDone: number, bytesTotal: number | null) => void;
 }
 
 interface PreparedSceneWindow {
@@ -752,6 +766,26 @@ export async function resolveMontageSources(
     await Promise.all(tmpFiles.map((f) => fs.promises.rm(f, { force: true })));
   };
   const probeBytes = Math.max(0, opts.prefetchedTransferBytes ?? 0);
+  // Live transfer accounting for progress reporting: starts at the probe
+  // bytes already spent, grows per decrypted chunk, and gains a planned
+  // total as soon as the ranges to fetch are known.
+  let transferred = probeBytes;
+  let plannedTotal: number | null = null;
+  const bump = (chunkBytes: number): void => {
+    transferred += chunkBytes;
+    try {
+      opts.onTransfer?.(transferred, plannedTotal);
+    } catch {
+      // progress reporting must never break acquisition
+    }
+  };
+  const reportLocal = (): void => {
+    try {
+      opts.onTransfer?.(probeBytes, probeBytes);
+    } catch {
+      // ignore
+    }
+  };
   const duration =
     opts.durationSec !== undefined
       ? opts.durationSec !== null && opts.durationSec > 0
@@ -843,6 +877,7 @@ export async function resolveMontageSources(
   if (size > 0) {
     const warm = await deps.readWarmCache(video.id, video.megaNodeId, size);
     if (warm) {
+      reportLocal();
       const windows = windowsFor(size, duration);
       return {
         kind: 'local-mp4',
@@ -878,6 +913,7 @@ export async function resolveMontageSources(
       ranges.length > 0 &&
       ranges.every((r) => frontier && partStat?.isFile() && frontier.frontier >= r.byteStart + r.byteLen);
     if (coveredAll) {
+      reportLocal();
       throwIfAborted(signal);
       const files: string[] = [];
       for (let i = 0; i < ranges.length; i++) {
@@ -915,6 +951,7 @@ export async function resolveMontageSources(
       1024 * 1024,
     ).slice(0, maxRanges);
     if (ranges.length === 0) throw new SourceUnavailableError('empty TS window');
+    plannedTotal = transferred + ranges.reduce((sum, r) => sum + r.byteLen, 0);
     let transfer = 0;
     const files: string[] = [];
     for (let i = 0; i < ranges.length; i++) {
@@ -928,6 +965,7 @@ export async function resolveMontageSources(
         fileKey,
         f,
         signal,
+        bump,
       );
       transfer += ranges[i].byteLen;
       files.push(f);
@@ -958,7 +996,7 @@ export async function resolveMontageSources(
     head,
     0,
     headLen,
-    () => decryptRangeToFile(deps, url, 0, headLen - 1, fileKey, head, signal),
+    () => decryptRangeToFile(deps, url, 0, headLen - 1, fileKey, head, signal, bump),
     signal,
   );
   tmpFiles.push(head);
@@ -982,7 +1020,7 @@ export async function resolveMontageSources(
       tail,
       tailStart,
       totalSize,
-      () => decryptRangeToFile(deps, url, tailStart, totalSize - 1, fileKey, tail, signal),
+      () => decryptRangeToFile(deps, url, tailStart, totalSize - 1, fileKey, tail, signal, bump),
       signal,
     );
     tmpFiles.push(tail);
@@ -1088,13 +1126,19 @@ export async function resolveMontageSources(
     1024 * 1024,
   ).slice(0, maxRanges);
   if (ranges.length === 0) throw new SourceUnavailableError('empty MP4 window');
+  plannedTotal = transferred + ranges.reduce((sum, r) => sum + r.byteLen, 0);
+  try {
+    opts.onTransfer?.(transferred, plannedTotal);
+  } catch {
+    // ignore
+  }
   const fh = await fs.promises.open(sparse, 'r+');
   try {
     for (let i = 0; i < ranges.length; i++) {
       throwIfAborted(signal);
       const r = ranges[i];
       const f = path.join(workDir, `media-${i}.bin`);
-      await decryptRangeToFile(deps, url, r.byteStart, r.byteStart + r.byteLen - 1, fileKey, f, signal);
+      await decryptRangeToFile(deps, url, r.byteStart, r.byteStart + r.byteLen - 1, fileKey, f, signal, bump);
       transfer += r.byteLen;
       tmpFiles.push(f);
       const buf = await fs.promises.readFile(f);
@@ -1149,17 +1193,21 @@ const WORK_DIR_RE = /^\d+\.tmp-/;
  * reclaimed by normal eviction pressure.
  */
 export async function sweepOrphanWorkDirs(): Promise<number> {
-  let names: string[];
-  try {
-    names = await fs.promises.readdir(previewsDirForTemp());
-  } catch {
-    return 0;
-  }
+  // Work dirs live in `.tmp/` now; the store root is still swept for
+  // legacy leftovers from before the .storage layout.
+  const scanDirs = [previewTmpDir(), previewsDirForTemp()];
   let swept = 0;
   const cutoff = Date.now() - 10 * 60_000;
+  for (const scanDir of scanDirs) {
+  let names: string[];
+  try {
+    names = await fs.promises.readdir(scanDir);
+  } catch {
+    continue;
+  }
   for (const name of names) {
     if (!WORK_DIR_RE.test(name)) continue;
-    const abs = path.join(previewsDirForTemp(), name);
+    const abs = path.join(scanDir, name);
     if (isPreviewWorkDirActive(abs)) continue;
     try {
       const st = await fs.promises.stat(abs);
@@ -1169,6 +1217,7 @@ export async function sweepOrphanWorkDirs(): Promise<number> {
     } catch {
       // raced deletion - leave
     }
+  }
   }
   if (swept > 0) console.log(`[preview] swept ${swept} orphan work dir(s)`);
   return swept;

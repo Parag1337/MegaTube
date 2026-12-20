@@ -34,6 +34,7 @@ import {
   writeSidecarAtomic,
 } from './cache';
 import {
+  previewAutoGenerationEnabled,
   previewColdTimelineScenes,
   previewDisabled,
   previewFfmpegTimeoutMs,
@@ -510,6 +511,13 @@ export async function generateHoverForWorker(
   deps: PreviewServiceDeps,
   opts?: {
     onStage?: (stage: string) => void;
+    /**
+     * Real, measurable progress: stage-local percent (download bytes while
+     * acquiring, ffmpeg out_time while encoding) plus byte counters during
+     * acquisition. Percent is null when the current stage has no measurable
+     * denominator — never invented.
+     */
+    onProgress?: (p: { percent: number | null; bytesDone: number | null; bytesTotal: number | null }) => void;
     /** Absolute per-job deadline/cancellation, threaded into every ffmpeg call. */
     signal?: AbortSignal;
     /**
@@ -601,6 +609,11 @@ export async function generateHoverForWorker(
           durationSec: planDuration,
           prefetchedTransferBytes: durationProbe?.transferBytes ?? 0,
           signal: opts?.signal,
+          onTransfer: (bytesDone, bytesTotal) => {
+            const percent =
+              bytesTotal !== null && bytesTotal > 0 ? Math.min(100, Math.round((bytesDone / bytesTotal) * 100)) : null;
+            opts?.onProgress?.({ percent, bytesDone, bytesTotal });
+          },
         },
       );
     } catch (err) {
@@ -702,10 +715,23 @@ export async function generateHoverForWorker(
       selected.push({ scene, input: chosen.input, sample: chosen.sample, startSec: scene.startSec });
       signatures.push(chosen.sample.signature);
     }
+    // Scene-collapse gate: publishing a single surviving scene as a
+    // "ready" preview is the historical ~1.2 s truncation bug. Require at
+    // least 75% of the planned scenes (short videos plan fewer scenes, so
+    // the ratio scales) — otherwise fail retryable instead of publishing.
+    const minScenes = Math.max(1, Math.ceil(plan.scenes.length * 0.75));
     if (selected.length === 0) {
       return {
         ok: false,
         detail: 'all candidate scenes were unusable',
+        errorCode: 'output_invalid',
+        retryable: true,
+      };
+    }
+    if (selected.length < minScenes) {
+      return {
+        ok: false,
+        detail: `only ${selected.length} of ${plan.scenes.length} planned scenes usable`,
         errorCode: 'output_invalid',
         retryable: true,
       };
@@ -778,6 +804,9 @@ export async function generateHoverForWorker(
       outPath: tmpOut,
       timeoutMs,
       signal: opts?.signal,
+      onProgress: (fraction) => {
+        opts?.onProgress?.({ percent: Math.round(fraction * 100), bytesDone: null, bytesTotal: null });
+      },
     });
     ffmpegMs += deps.now() - encodeStarted;
     if (!encoded.ok) {
@@ -793,8 +822,11 @@ export async function generateHoverForWorker(
 
     const validateStarted = deps.now();
     const selectedDuration = selected.reduce((sum, s) => sum + s.input.durationSec, 0);
+    // Floor against the PLANNED total (not what survived selection): a
+    // collapsed montage must fail validation instead of publishing ~1 scene.
+    const plannedDuration = plan.scenes.reduce((sum, s) => sum + s.durationSec, 0);
     const validated = await validateMontageFile(tmpOut, {
-      minDurationSec: Math.max(0.5, selectedDuration * 0.5),
+      minDurationSec: Math.max(0.5, plannedDuration * 0.8),
       maxBytes: previewMontageMaxFileBytes(),
       timeoutMs,
       signal: opts?.signal,
@@ -1206,6 +1238,9 @@ export async function handlePreviewMeta(
 
   const want = parseWant(request.want);
   const version = previewGenerationVersion();
+  // P0: automatic generation is archived by default. Ready disk artifacts are
+  // still reported/served below; only the enqueue/start side is gated.
+  const autoGenerationEnabled = previewAutoGenerationEnabled();
   const base: MetaResponse = { videoId, status: 'unavailable', hover: null, errorCode: null, reason: null, timeline: null };
 
   if (previewDisabled()) {
@@ -1247,6 +1282,10 @@ export async function handlePreviewMeta(
         scenes: sidecar.hover.scenes ?? [],
       };
       void touchPreview(videoId);
+    } else if (!autoGenerationEnabled) {
+      hoverStatus = 'unavailable';
+      base.errorCode = 'auto_generation_disabled';
+      base.reason = 'Automatic preview generation is disabled.';
     } else {
       const fingerprint = sourceFingerprintFor({
         megaNodeId: video.megaNodeId,
@@ -1315,6 +1354,9 @@ export async function handlePreviewMeta(
     } else if (timelineInFlight) {
       timelineStatus = 'generating';
       reason = null;
+    } else if (!autoGenerationEnabled) {
+      timelineStatus = 'unavailable';
+      reason = 'auto-generation-disabled';
     } else if (video.fileSize === null || !video.megaNodeId) {
       // Without a source identity there is nothing bounded to acquire.
       timelineStatus = 'unavailable';

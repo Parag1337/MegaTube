@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:https": "next dev --experimental-https --experimental-https-key .storage/https/server.key --experimental-https-cert .storage/https/server.crt --experimental-https-ca .storage/https/ca.crt",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -36,7 +37,7 @@
     "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
-    "playwright": "^1.63.0",
+    "playwright": "^1.65.0",
     "prisma": "^7.10.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",

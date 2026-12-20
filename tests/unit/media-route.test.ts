@@ -1377,6 +1377,163 @@ test('unknown container bytes preserve the stored label and direct fallback', as
   clearContainerVerdictCacheForTests();
 });
 
+test('P0 startup: direct MP4 range fetch starts while container probe is still pending', async () => {
+  const { clearContainerVerdictCacheForTests } = await import('@/lib/media/container');
+  clearContainerVerdictCacheForTests();
+  const u = await makeUser('prefetch-parallel');
+  const acc = await makeAccount(u.id, 'prefetch-parallel@example.com');
+  const v = await makeVideo(acc.id, 'prefetch-parallel-video');
+  let probeStart = 0;
+  let probeEnd = 0;
+  let fullStart = 0;
+  const res = await handleMediaRequest(
+    u.id,
+    String(v.id),
+    new Headers(),
+    new AbortController().signal,
+    fakeDeps({
+      fetchCiphertext: async (url) => {
+        if (url.endsWith('/0-187')) {
+          probeStart = performance.now();
+          await new Promise((r) => setTimeout(r, 120));
+          probeEnd = performance.now();
+          return ciphertextResponse(url);
+        }
+        fullStart = performance.now();
+        return ciphertextResponse(url);
+      },
+    }),
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-media-path'), 'direct');
+  assert.ok((await readBody(res)).equals(EXPECTED));
+  assert.ok(probeStart > 0 && probeEnd > 0 && fullStart > 0);
+  assert.ok(
+    fullStart < probeEnd - 40,
+    `range fetch must overlap the pending probe (fullStarted=${fullStart}, probeDone=${probeEnd})`,
+  );
+  clearContainerVerdictCacheForTests();
+});
+
+test('P0 startup: joining an existing remux job skips the duplicate container probe', async () => {
+  const { clearContainerVerdictCacheForTests } = await import('@/lib/media/container');
+  clearContainerVerdictCacheForTests();
+  const { hasLiveRemuxJob } = await import('@/lib/media/remux');
+  const u = await makeUser('join-noprobe');
+  const acc = await makeAccount(u.id, 'join-noprobe@example.com');
+  const v = await makeTsShortVideo(acc.id, 'join-noprobe-video');
+  let probeFetches = 0;
+  let fullFetches = 0;
+  const deps = fakeDeps({
+    getDownloadUrl: async (): Promise<TemporaryDownloadUrl> => ({ url: UPSTREAM, size: 4096 }),
+    fetchCiphertext: async (url) => {
+      if (url.endsWith('/0-187')) {
+        probeFetches++;
+        return ciphertextResponse(url);
+      }
+      fullFetches++;
+      await new Promise((r) => setTimeout(r, 250));
+      return new Response(null, { status: 500 });
+    },
+  });
+  const r1Promise = handleMediaRequest(u.id, String(v.id), new Headers(), new AbortController().signal, deps);
+  await pollFor(async () => hasLiveRemuxJob(v.id), (on) => on === true, 3000, 10);
+  const r2 = await handleMediaRequest(u.id, String(v.id), new Headers(), new AbortController().signal, deps);
+  const r1 = await r1Promise;
+  assert.equal(r1.status, 503);
+  assert.equal(r2.status, 503);
+  assert.equal(probeFetches, 1, 'second viewer joining the live job must not re-probe');
+  assert.equal(fullFetches, 1, 'both viewers share one upstream job fetch');
+  await pollFor(async () => hasLiveRemuxJob(v.id), (on) => on === false, 5000);
+  clearContainerVerdictCacheForTests();
+});
+
 after(() => {
   fs.rmSync(MEDIA_CACHE_TMP, { recursive: true, force: true });
+});
+
+// ---------------------------------------------------------------------------
+// Cross-workload isolation: foreground playback while downloads run
+// ---------------------------------------------------------------------------
+
+test('playback and a 5-download burst overlap in both directions', { timeout: 30000 }, async () => {
+  const downloadRoute = await import('@/app/api/download/[videoId]/handler');
+  const jobs = await import('@/lib/download-jobs');
+  jobs.__resetDownloadJobsForTests();
+  jobs.__setDownloadConcurrencyForTests(2);
+  try {
+    const u = await makeUser('play-during-downloads');
+    const acc = await makeAccount(u.id, 'play-during-downloads@example.com');
+    const mediaVideo = await makeVideo(acc.id, 'play-during-downloads-media');
+    const downloadVideos = [];
+    for (let i = 0; i < 5; i++) {
+      downloadVideos.push(await makeVideo(acc.id, `play-during-downloads-${i}`));
+    }
+
+    const downloadDeps = fakeDeps({
+      // Slow bodies so the downloads genuinely overlap the playback request.
+      fetchCiphertext: async (url) => {
+        const m = url.match(/\/(\d+)-(\d+)$/);
+        const from = m ? Number(m[1]) : 0;
+        const to = m ? Number(m[2]) : CT.length - 1;
+        const slice = Buffer.from(CT.subarray(from, to + 1));
+        let offset = 0;
+        const stream = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            while (offset < slice.length) {
+              const next = Math.min(offset + 64, slice.length);
+              controller.enqueue(new Uint8Array(slice.subarray(offset, next)));
+              offset = next;
+              await new Promise((r) => setTimeout(r, 2));
+            }
+            controller.close();
+          },
+        });
+        return new Response(stream);
+      },
+    });
+
+    // Playback starts first and is actively streaming when downloads start.
+    const playbackFirst = await handleMediaRequest(
+      u.id,
+      String(mediaVideo.id),
+      new Headers(),
+      new AbortController().signal,
+      fakeDeps(),
+    );
+    assert.equal(playbackFirst.status, 200);
+    const playbackFirstBody = readBody(playbackFirst);
+
+    const downloads = downloadVideos.map(async (v) => {
+      const res = await downloadRoute.handleDownloadRequest(
+        u.id,
+        String(v.id),
+        new AbortController().signal,
+        downloadDeps,
+      );
+      assert.equal(res.status, 200);
+      assert.ok((await readBody(res)).equals(EXPECTED));
+    });
+
+    // A second viewer starts while the download burst is active.
+    const playbackDuring = await handleMediaRequest(
+      u.id,
+      String(mediaVideo.id),
+      new Headers(),
+      new AbortController().signal,
+      fakeDeps(),
+    );
+    assert.equal(playbackDuring.status, 200, 'playback must not be blocked by downloads');
+    assert.ok((await playbackFirstBody).equals(EXPECTED));
+    assert.ok((await readBody(playbackDuring)).equals(EXPECTED));
+
+    await Promise.all(downloads);
+    assert.ok(
+      jobs.getDownloadJobStats().maxActiveObserved <= 2,
+      'download burst stays inside its own bound',
+    );
+  } finally {
+    jobs.__setDownloadConcurrencyForTests(null);
+    jobs.__resetDownloadJobsForTests();
+  }
 });

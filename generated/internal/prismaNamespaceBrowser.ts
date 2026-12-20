@@ -60,7 +60,11 @@ export const ModelName = {
   WatchlistItem: 'WatchlistItem',
   SavedVideo: 'SavedVideo',
   SavedFolder: 'SavedFolder',
-  WatchHistory: 'WatchHistory'
+  WatchHistory: 'WatchHistory',
+  DownloadBatch: 'DownloadBatch',
+  DownloadBatchItem: 'DownloadBatchItem',
+  UndownloadedVideo: 'UndownloadedVideo',
+  RandomThumbnailJob: 'RandomThumbnailJob'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -121,6 +125,7 @@ export const VideoScalarFieldEnum = {
   mp4Faststart: 'mp4Faststart',
   thumbnail: 'thumbnail',
   thumbnailAvailable: 'thumbnailAvailable',
+  thumbnailOverrideAt: 'thumbnailOverrideAt',
   embedUrl: 'embedUrl',
   sortOrder: 'sortOrder',
   tags: 'tags',
@@ -171,6 +176,9 @@ export const PreviewGenerationJobScalarFieldEnum = {
   errorCode: 'errorCode',
   artifactBytes: 'artifactBytes',
   metrics: 'metrics',
+  progressPercent: 'progressPercent',
+  bytesDone: 'bytesDone',
+  bytesTotal: 'bytesTotal',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -252,6 +260,75 @@ export const WatchHistoryScalarFieldEnum = {
 } as const
 
 export type WatchHistoryScalarFieldEnum = (typeof WatchHistoryScalarFieldEnum)[keyof typeof WatchHistoryScalarFieldEnum]
+
+
+export const DownloadBatchScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  source: 'source',
+  status: 'status',
+  total: 'total',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type DownloadBatchScalarFieldEnum = (typeof DownloadBatchScalarFieldEnum)[keyof typeof DownloadBatchScalarFieldEnum]
+
+
+export const DownloadBatchItemScalarFieldEnum = {
+  id: 'id',
+  batchId: 'batchId',
+  videoId: 'videoId',
+  position: 'position',
+  status: 'status',
+  jobId: 'jobId',
+  attempts: 'attempts',
+  error: 'error',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type DownloadBatchItemScalarFieldEnum = (typeof DownloadBatchItemScalarFieldEnum)[keyof typeof DownloadBatchItemScalarFieldEnum]
+
+
+export const UndownloadedVideoScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  videoId: 'videoId',
+  title: 'title',
+  thumbnail: 'thumbnail',
+  failureReason: 'failureReason',
+  attempts: 'attempts',
+  lastAttemptId: 'lastAttemptId',
+  firstFailedAt: 'firstFailedAt',
+  lastFailedAt: 'lastFailedAt',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UndownloadedVideoScalarFieldEnum = (typeof UndownloadedVideoScalarFieldEnum)[keyof typeof UndownloadedVideoScalarFieldEnum]
+
+
+export const RandomThumbnailJobScalarFieldEnum = {
+  id: 'id',
+  videoId: 'videoId',
+  userId: 'userId',
+  status: 'status',
+  timestampSec: 'timestampSec',
+  fraction: 'fraction',
+  error: 'error',
+  createdAt: 'createdAt',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RandomThumbnailJobScalarFieldEnum = (typeof RandomThumbnailJobScalarFieldEnum)[keyof typeof RandomThumbnailJobScalarFieldEnum]
 
 
 export const SortOrder = {

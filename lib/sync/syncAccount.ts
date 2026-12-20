@@ -63,6 +63,7 @@ const defaultDeps: SyncDeps = {
   withMegaSession: realWithMegaSession,
   fetchAccountFileNodes: realFetchAccountFileNodes,
 };
+import { removeThumbIdentity, writeThumbIdentity } from '../thumbs/identity';
 import { setLastSyncMeta } from '../megaAccounts';
 import { parseVideoMetadata, uniqueSlug, slugify } from '../titles';
 import { resolveCreatorIdForParsed } from '../creators';
@@ -193,6 +194,7 @@ async function fetchAndStoreThumbnail(
   videoId: number,
   fa: string | null,
   fileKey: Buffer,
+  megaNodeId: string | null = null,
 ): Promise<string | null> {
   try {
     const image = await getPrivateNodeImage(api, fa, 'thumbnail', fileKey);
@@ -201,10 +203,17 @@ async function fetchAndStoreThumbnail(
     fs.mkdirSync(THUMBS_DIR, { recursive: true });
     const absPath = thumbnailFileFor(videoId, ext);
     fs.writeFileSync(absPath, image.data);
+    // Exactly one file backs a video: drop a stale sibling of the other
+    // extension (a leftover from an earlier incarnation of this id) and
+    // stamp the fresh bytes with the node they belong to, so the serving
+    // route can refuse files that provably are not this video's.
+    fs.rmSync(thumbnailFileFor(videoId, ext === 'png' ? 'jpg' : 'png'), { force: true });
+    writeThumbIdentity(THUMBS_DIR, videoId, megaNodeId, image.data);
     try {
       const { thumbMeanBrightness, verdictThumbMean } = await import('../thumbs/repair');
       if (verdictThumbMean(await thumbMeanBrightness(absPath)) === 'black') {
         fs.rmSync(absPath, { force: true });
+        removeThumbIdentity(THUMBS_DIR, videoId);
         console.warn(
           `[sync] stored MEGA thumbnail is black (videoId=${videoId}) - queuing frame extraction`,
         );
@@ -453,7 +462,7 @@ export async function syncMegaAccount(
         try {
           if (p.needThumb && p.fileKey) {
             await paceAttributeCall();
-            const thumb = await fetchAndStoreThumbnail(api, p.videoId, p.fa, p.fileKey);
+            const thumb = await fetchAndStoreThumbnail(api, p.videoId, p.fa, p.fileKey, p.nodeId);
             if (thumb) {
               await prisma.video.update({ where: { id: p.videoId }, data: { thumbnail: thumb } });
             } else {
@@ -531,7 +540,7 @@ export async function syncMegaAccount(
           // New thumbnail became available? Fetch it once.
           if (u.changes.includes('file-attributes') && !u.row.thumbnail && u.remote.fileKey && remoteFa[0]) {
             await paceAttributeCall();
-            const thumb = await fetchAndStoreThumbnail(api, u.row.id, u.remote.fa, u.remote.fileKey);
+            const thumb = await fetchAndStoreThumbnail(api, u.row.id, u.remote.fa, u.remote.fileKey, u.remote.nodeId);
             if (thumb) {
               await prisma.video.update({ where: { id: u.row.id }, data: { thumbnail: thumb } });
             } else {
@@ -557,6 +566,7 @@ export async function syncMegaAccount(
               // ignore
             }
           }
+          removeThumbIdentity(THUMBS_DIR, r.id);
           await prisma.video.delete({ where: { id: r.id } });
           removed++;
           tick();

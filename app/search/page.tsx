@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { isRandomSearchCommand, listRandomVideos, searchVideos } from '@/lib/videos';
 import { SearchSyntaxError } from '@/lib/search';
 import { VideoGrid } from '@/components/VideoGrid';
+import { StartVideoButton } from '@/components/StartVideoButton';
 import { VideoGridSkeleton, EmptyState, Button } from '@/components/ui';
 import { Pagination } from '@/components/Pagination';
 import { SearchIcon, ShuffleIcon, FilmIcon } from '@/components/icons';
@@ -128,18 +129,21 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   return (
     <div className="px-4 py-6 md:px-6">
       <div className="mx-auto max-w-[2000px]">
-        <h1 className="mb-1 text-xl font-bold tracking-tight">
-          {isRandom ? (
-            <span className="inline-flex items-center gap-2">
-              <ShuffleIcon className="h-5 w-5 text-accent" />
-              Shuffle
-            </span>
-          ) : query.trim() ? (
-            <>Results for “{query}”</>
-          ) : (
-            'Search'
-          )}
-        </h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="mb-1 text-xl font-bold tracking-tight">
+            {isRandom ? (
+              <span className="inline-flex items-center gap-2">
+                <ShuffleIcon className="h-5 w-5 text-accent" />
+                Shuffle
+              </span>
+            ) : query.trim() ? (
+              <>Results for “{query}”</>
+            ) : (
+              'Search'
+            )}
+          </h1>
+          {isRandom && <StartVideoButton />}
+        </div>
         {!isRandom && query.trim() && (
           <p className="mb-5 text-[13px] text-muted">Matching titles, creators, and filenames</p>
         )}

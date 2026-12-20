@@ -245,6 +245,7 @@ export default async function VideoPage({ params }: VideoPageProps) {
                 megaFilename={video.megaFilename}
                 title={video.title}
                 canManage={Boolean(canManageCreator)}
+                hasCustomThumbnail={Boolean(video.thumbnailOverrideAt)}
               />
             )}
 

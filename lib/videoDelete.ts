@@ -18,6 +18,7 @@ import type { Storage } from 'megajs';
 import { prisma } from './db';
 import { classifyMegaError, MegaError, safeMegaErrorMessage } from './mega/account';
 import { isNotFoundError } from './mega/nodeOps';
+import { removeThumbIdentity } from './thumbs/identity';
 
 export interface DeleteDeps {
   withMegaSession: <T>(
@@ -61,6 +62,7 @@ function removeLocalThumbnails(videoId: number): void {
       // ignore - cosmetic cleanup only
     }
   }
+  removeThumbIdentity(thumbsDir(), videoId);
 }
 
 /**

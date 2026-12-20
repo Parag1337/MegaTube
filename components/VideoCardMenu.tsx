@@ -171,7 +171,13 @@ export function VideoCardMenu({
     setDownloading(true);
     setError('');
     try {
-      const result = await startDownload(videoId);
+      const result = await startDownload(videoId, {
+        onJobUpdate: (job) => {
+          if (job.status === 'failed') {
+            setError(job.error ?? 'The download failed. Retry it.');
+          }
+        },
+      });
       if (result.started) {
         setOpen(false);
       } else if (result.reason === 'busy') {

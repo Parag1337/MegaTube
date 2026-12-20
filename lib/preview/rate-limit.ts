@@ -25,6 +25,8 @@ export type PreviewRateLimitScope =
   | 'admin-retry'
   | 'admin-settings'
   | 'admin-stats'
+  | 'admin-jobs'
+  | 'admin-reconcile'
   | 'admin-delete-all';
 
 export interface PreviewRateLimitConfig {
@@ -76,6 +78,16 @@ export function previewRateLimitConfig(scope: PreviewRateLimitScope): PreviewRat
     case 'admin-stats':
       return {
         limit: intEnv('PREVIEW_RATE_LIMIT_ADMIN_STATS_PER_MINUTE', 120, 1, 10_000),
+        windowMs: WINDOW_MS,
+      };
+    case 'admin-jobs':
+      return {
+        limit: intEnv('PREVIEW_RATE_LIMIT_ADMIN_JOBS_PER_MINUTE', 120, 1, 10_000),
+        windowMs: WINDOW_MS,
+      };
+    case 'admin-reconcile':
+      return {
+        limit: intEnv('PREVIEW_RATE_LIMIT_ADMIN_RECONCILE_PER_MINUTE', 4, 1, 10_000),
         windowMs: WINDOW_MS,
       };
     case 'admin-delete-all':

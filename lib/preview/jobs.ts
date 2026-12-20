@@ -26,6 +26,7 @@ import {
   cleanupFailedPreviewArtifacts,
 } from './cache';
 import {
+  previewAutoGenerationEnabled,
   previewDeleteAllBatchSize,
   previewGenerationVersion,
   previewJobMaxAttempts,
@@ -36,6 +37,9 @@ import {
   previewJobRetryBaseMs,
   previewJobRetryMaxMs,
   previewJobStarvationMs,
+  previewMaxConcurrent,
+  previewPriorityHover,
+  previewPriorityManual,
   previewPrioritySync,
   previewStatsCacheTtlMs,
   previewStatsMinRefreshMs,
@@ -569,6 +573,9 @@ export async function enqueueSyncPreviewJobs(
   userId: string,
   megaAccountId: number,
 ): Promise<EnsureManyResult | null> {
+  // P0: automatic preview generation is archived by default; sync must not
+  // fill the worker backlog with ffmpeg/MEGA work that competes with playback.
+  if (!previewAutoGenerationEnabled()) return null;
   const prefs = await prisma.user.findUnique({
     where: { id: userId },
     select: { previewAutoGenerate: true, previewPaused: true },
@@ -582,6 +589,31 @@ export async function enqueueSyncPreviewJobs(
     retryEligibleFailed: false,
     verifyArtifacts: true,
   });
+}
+
+/**
+ * Manual "Generate Missing Previews" promotion (P0 preview isolation): when
+ * automatic generation is archived, a sync-created pending job sits below the
+ * worker's manual-priority claim band. An explicit admin run promotes those
+ * pending rows to manual priority so the action still works without enabling
+ * automatic generation.
+ */
+export async function promotePendingPreviewJobsForManualRun(userId: string): Promise<number> {
+  const floor = previewPriorityManual();
+  const ceiling = previewPriorityHover();
+  const result = await prisma.previewGenerationJob.updateMany({
+    where: {
+      status: { in: ['pending', 'queued'] },
+      OR: [{ priority: { lt: floor } }, { priority: { gte: ceiling } }],
+      video: { megaAccount: { userId } },
+    },
+    data: { priority: floor },
+  });
+  if (result.count > 0) {
+    invalidatePreviewStatsCache();
+    wakePreviewWorkerSafe();
+  }
+  return result.count;
 }
 
 /** Run async work with at most `limit` concurrent callbacks. */
@@ -627,11 +659,20 @@ export interface ClaimedJob {
  */
 export async function claimNextPreviewJob(workerId: string, leaseMs: number): Promise<ClaimedJob | null> {
   const starvationMs = previewJobStarvationMs();
+  // P0 preview isolation: with automatic generation archived, the worker
+  // must not consume old auto backlog (sync priority 10 or hover priority
+  // 100). It may still claim the explicit manual band [manual, hover) so
+  // admin-triggered generation continues to work. Re-enabling automatic
+  // generation (PREVIEW_AUTO_GENERATE=1) restores the full queue.
+  const manualOnly = !previewAutoGenerationEnabled();
+  const manualPriority = previewPriorityManual();
+  const hoverPriority = previewPriorityHover();
   return prisma.$transaction(async (tx) => {
-    // One global generation slot, not one slot per process. Two web/worker
-    // processes can run this transaction at the same time; the advisory lock
-    // serializes the "is anything already generating?" check, and the
-    // NOT EXISTS predicate then refuses the second claim. Without both, a
+    // Bounded global generation slots (PREVIEW_MAX_CONCURRENT, default 1),
+    // shared across processes. Two web/worker processes can run this
+    // transaction at the same time; the advisory lock serializes the
+    // "how many live leases exist?" check inside the claim, and the count
+    // predicate then refuses claims beyond the budget. Without both, a
     // worker that throws after claiming (e.g. a Prisma validation error)
     // immediately claims the next row, leaving a whole backlog generating
     // and forcing lease recovery to clean it up.
@@ -648,16 +689,28 @@ export async function claimNextPreviewJob(workerId: string, leaseMs: number): Pr
       WHERE j."status" IN ('pending', 'queued')
         AND j."nextRetryAt" <= ${utcNow}
         AND u."previewPaused" = false
+        AND (${manualOnly}::boolean = false
+             OR (j."priority" >= ${manualPriority} AND j."priority" < ${hoverPriority}))
         -- A revoked session cannot generate previews; keep the durable
         -- backlog pending until the owner reconnects instead of burning
         -- attempts against guaranteed failures.
         AND a."status" NOT IN ('DISCONNECTED', 'REAUTH_REQUIRED')
-        -- Do not claim a second job while any process still owns a live
-        -- generation lease. An expired lease is recovered before the next
-        -- claim attempt by the worker tick.
+        -- Bounded global concurrency: refuse the claim while at least
+        -- PREVIEW_MAX_CONCURRENT live leases exist (default 1, which is
+        -- exactly the historical single-slot behaviour). An expired lease
+        -- is recovered before the next claim attempt by the worker tick.
+        AND (
+          SELECT count(*) FROM "PreviewGenerationJob" active
+          WHERE active."status" = 'generating'
+            AND active."leaseExpiresAt" IS NOT NULL
+            AND active."leaseExpiresAt" >= ${utcNow}
+        ) < ${previewMaxConcurrent()}
+        -- Never run two jobs for the same video at once, whatever the
+        -- global concurrency budget is.
         AND NOT EXISTS (
           SELECT 1 FROM "PreviewGenerationJob" active
           WHERE active."status" = 'generating'
+            AND active."videoId" = j."videoId"
             AND active."leaseExpiresAt" IS NOT NULL
             AND active."leaseExpiresAt" >= ${utcNow}
         )
@@ -673,6 +726,9 @@ export async function claimNextPreviewJob(workerId: string, leaseMs: number): Pr
     UPDATE "PreviewGenerationJob" j
     SET "status" = 'generating',
         "stage" = 'claimed',
+        "progressPercent" = NULL,
+        "bytesDone" = NULL,
+        "bytesTotal" = NULL,
         "claimCount" = j."claimCount" + 1,
         "lockedBy" = ${workerId},
         "leaseExpiresAt" = ${utcNow} + (${leaseMs} * interval '1 millisecond'),
@@ -821,6 +877,30 @@ export async function setPreviewJobStage(
 }
 
 /**
+ * Persist real, measurable progress for a running job (fenced like stage
+ * updates). Percent is stage-local: download share while acquiring,
+ * ffmpeg out_time share while encoding; null = indeterminate. Callers
+ * throttle writes — the dashboard polls every few seconds.
+ */
+export async function updatePreviewJobProgress(
+  jobId: number,
+  workerId: string,
+  claimCount: number,
+  progress: { percent: number | null; bytesDone: number | null; bytesTotal: number | null },
+): Promise<boolean> {
+  const result = await prisma.previewGenerationJob.updateMany({
+    where: { id: jobId, status: 'generating', lockedBy: workerId, claimCount },
+    data: {
+      progressPercent: progress.percent,
+      bytesDone: progress.bytesDone === null ? null : BigInt(Math.max(0, Math.floor(progress.bytesDone))),
+      bytesTotal: progress.bytesTotal === null ? null : BigInt(Math.max(0, Math.floor(progress.bytesTotal))),
+      updatedAt: new Date(),
+    },
+  });
+  return result.count > 0;
+}
+
+/**
  * Fencing check immediately before artifact publication. It both verifies
  * that this worker still owns the current claim and extends the lease, so a
  * worker that lost its lease (expired, recovered, reclaimed) can never
@@ -866,6 +946,9 @@ export async function completePreviewJob(
     data: {
       status: 'completed',
       stage: null,
+      progressPercent: null,
+      bytesDone: null,
+      bytesTotal: null,
       completedAt: new Date(),
       nextRetryAt: null,
       lockedBy: null,
@@ -933,6 +1016,9 @@ export async function failPreviewJob(
     data: {
       status: finalStatus,
       stage: null,
+      progressPercent: null,
+      bytesDone: null,
+      bytesTotal: null,
       errorCode: code,
       lastError: sanitizeReason(message),
       nextRetryAt: finalStatus === 'pending' ? nextRetry : finalStatus === 'unsupported' ? null : nextRetry,
@@ -953,6 +1039,9 @@ export async function requeueMissingPreviewJob(jobId: number): Promise<boolean> 
     data: {
       status: 'pending',
       stage: null,
+      progressPercent: null,
+      bytesDone: null,
+      bytesTotal: null,
       attempts: 0,
       recoveryCount: 0,
       maxAttempts: previewJobMaxAttempts(),
@@ -1009,6 +1098,9 @@ export async function retryPreviewJobs(opts: {
     data: {
       status: 'pending',
       stage: null,
+      progressPercent: null,
+      bytesDone: null,
+      bytesTotal: null,
       attempts: 0,
       recoveryCount: 0,
       nextRetryAt: new Date(),
@@ -1059,6 +1151,19 @@ export interface PreviewLibraryStats {
     stage: string | null;
     startedAt: string | null;
   } | null;
+  /** Every live generating job (one per worker slot), with real progress. */
+  active: Array<{
+    jobId: number;
+    videoId: number;
+    title: string;
+    thumbnail: string;
+    stage: string | null;
+    progressPercent: number | null;
+    bytesDone: string | null;
+    bytesTotal: string | null;
+    startedAt: string | null;
+    attempts: number;
+  }>;
 }
 
 interface JobStatusCount {
@@ -1145,7 +1250,7 @@ async function loadPreviewLibraryStats(
     where: { id: userId },
     select: { previewAutoGenerate: true, previewPaused: true },
   });
-  const active = await prisma.previewGenerationJob.findFirst({
+  const activeRows = await prisma.previewGenerationJob.findMany({
     where: {
       kind: 'hover',
       status: 'generating',
@@ -1156,10 +1261,15 @@ async function loadPreviewLibraryStats(
       id: true,
       videoId: true,
       stage: true,
+      progressPercent: true,
+      bytesDone: true,
+      bytesTotal: true,
+      attempts: true,
       startedAt: true,
       video: { select: { title: true, megaFilename: true } },
     },
   });
+  const active = activeRows[0] ?? null;
 
   return {
     totalVideos: videos.length,
@@ -1187,13 +1297,28 @@ async function loadPreviewLibraryStats(
           startedAt: active.startedAt ? active.startedAt.toISOString() : null,
         }
       : null,
+    active: activeRows.map((r) => ({
+      jobId: r.id,
+      videoId: r.videoId,
+      title: r.video.title || r.video.megaFilename,
+      thumbnail: `/api/media/thumbs/${r.videoId}`,
+      stage: r.stage,
+      progressPercent: r.progressPercent,
+      bytesDone: r.bytesDone !== null ? r.bytesDone.toString() : null,
+      bytesTotal: r.bytesTotal !== null ? r.bytesTotal.toString() : null,
+      startedAt: r.startedAt ? r.startedAt.toISOString() : null,
+      attempts: r.attempts,
+    })),
   };
 }
 
 export interface PreviewFailureItem {
   jobId: number;
   videoId: number;
+  title: string;
+  thumbnail: string;
   status: string;
+  stage: string | null;
   errorCode: string | null;
   lastError: string | null;
   attempts: number;
@@ -1212,11 +1337,13 @@ export async function getPreviewFailures(userId: string, limit = 20): Promise<Pr
       id: true,
       videoId: true,
       status: true,
+      stage: true,
       errorCode: true,
       lastError: true,
       attempts: true,
       completedAt: true,
       queuedAt: true,
+      video: { select: { title: true, megaFilename: true } },
     },
     orderBy: [{ updatedAt: 'desc' }],
     take: Math.min(limit, 100),
@@ -1224,13 +1351,153 @@ export async function getPreviewFailures(userId: string, limit = 20): Promise<Pr
   return rows.map((r) => ({
     jobId: r.id,
     videoId: r.videoId,
+    title: r.video.title || r.video.megaFilename,
+    thumbnail: `/api/media/thumbs/${r.videoId}`,
     status: r.status,
+    stage: r.stage,
     errorCode: r.errorCode,
     lastError: r.lastError,
     attempts: r.attempts,
     completedAt: r.completedAt ? r.completedAt.toISOString() : null,
     queuedAt: r.queuedAt.toISOString(),
   }));
+}
+
+export interface PreviewJobListItem {
+  jobId: number;
+  videoId: number;
+  title: string;
+  thumbnail: string;
+  status: string;
+  stage: string | null;
+  attempts: number;
+  errorCode: string | null;
+  lastError: string | null;
+  queuedAt: string;
+  completedAt: string | null;
+  updatedAt: string;
+}
+
+export interface PreviewJobListPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: PreviewJobListItem[];
+}
+
+/**
+ * Paginated job list for the Preview Manager (pending queue / completed /
+ * failed sections). Pending views order by queue position (priority, then
+ * FIFO); other statuses show most-recently-updated first. Title search is
+ * a case-insensitive contains on the video title/filename.
+ */
+export async function getPreviewJobsPage(
+  userId: string,
+  opts: { status?: string; q?: string; page?: number; pageSize?: number },
+): Promise<PreviewJobListPage> {
+  const page = Math.max(1, Math.floor(opts.page ?? 1));
+  const pageSize = Math.min(50, Math.max(1, Math.floor(opts.pageSize ?? 10)));
+  const status = opts.status && opts.status !== 'all' ? opts.status : null;
+  const q = opts.q?.trim();
+  const where: Record<string, unknown> = {
+    kind: 'hover',
+    video: {
+      megaAccount: { userId },
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: 'insensitive' } },
+              { megaFilename: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    },
+    ...(status ? { status } : {}),
+  };
+  const isQueueView = status === 'pending' || status === 'queued' || status === null;
+  const [total, rows] = await Promise.all([
+    prisma.previewGenerationJob.count({ where: where as never }),
+    prisma.previewGenerationJob.findMany({
+      where: where as never,
+      select: {
+        id: true,
+        videoId: true,
+        status: true,
+        stage: true,
+        attempts: true,
+        errorCode: true,
+        lastError: true,
+        queuedAt: true,
+        completedAt: true,
+        updatedAt: true,
+        video: { select: { title: true, megaFilename: true } },
+      },
+      orderBy: isQueueView
+        ? [{ priority: 'desc' }, { queuedAt: 'asc' }]
+        : [{ updatedAt: 'desc' }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+  ]);
+  return {
+    total,
+    page,
+    pageSize,
+    items: rows.map((r) => ({
+      jobId: r.id,
+      videoId: r.videoId,
+      title: r.video.title || r.video.megaFilename,
+      thumbnail: `/api/media/thumbs/${r.videoId}`,
+      status: r.status,
+      stage: r.stage,
+      attempts: r.attempts,
+      errorCode: r.errorCode,
+      lastError: r.lastError,
+      queuedAt: r.queuedAt.toISOString(),
+      completedAt: r.completedAt ? r.completedAt.toISOString() : null,
+      updatedAt: r.updatedAt.toISOString(),
+    })),
+  };
+}
+
+/**
+ * Reconcile one user's library against DB + filesystem: enqueue durable
+ * jobs for every video whose current-version artifact is missing, invalid
+ * or identity-mismatched. Never throws into callers that fire-and-forget.
+ */
+export async function reconcilePreviewJobsForUser(userId: string): Promise<EnsureManyResult> {
+  const result = await ensureMissingPreviewJobs({
+    userId,
+    priority: previewPriorityManual(),
+    retryEligibleFailed: false,
+    verifyArtifacts: true,
+  });
+  if (result.enqueued > 0) wakePreviewWorkerSafe();
+  return result;
+}
+
+/**
+ * Startup reconciliation across every user with a linked MEGA account.
+ * Bounded per user by ensureMissingPreviewJobs' artifact verification;
+ * fire-and-forget from worker start so boot never blocks on the scan.
+ */
+export async function reconcileAllPreviewJobs(): Promise<{ users: number; enqueued: number }> {
+  const accounts = await prisma.megaAccount.findMany({
+    where: { status: { notIn: ['DISCONNECTED', 'REAUTH_REQUIRED'] } },
+    select: { userId: true },
+    distinct: ['userId'],
+  });
+  let enqueued = 0;
+  for (const a of accounts) {
+    try {
+      const r = await reconcilePreviewJobsForUser(a.userId);
+      enqueued += r.enqueued;
+    } catch {
+      // one user's failure must not stop reconciling the rest
+    }
+  }
+  if (enqueued > 0) wakePreviewWorkerSafe();
+  return { users: accounts.length, enqueued };
 }
 
 /** Delete stale/old artifacts for a video (never throws). */

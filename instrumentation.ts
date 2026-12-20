@@ -59,5 +59,11 @@ export async function register() {
     await import('./lib/preview/worker')
       .then((m) => m.startPreviewWorker())
       .catch(() => {});
+    // Assign Random thumbnail jobs: resume anything left pending or
+    // stranded in `generating` by a previous process. Fire-and-forget —
+    // processing runs sequentially in the background.
+    void import('./lib/thumbs/random-assign')
+      .then((m) => m.resumeRandomThumbnailJobs())
+      .catch(() => {});
   }
 }

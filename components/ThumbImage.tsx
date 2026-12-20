@@ -21,6 +21,12 @@ interface ThumbImageProps {
  */
 export function ThumbImage({ src, loading = 'lazy', className = '' }: ThumbImageProps) {
   const [contain, setContain] = useState(false);
+  // One failed load falls back to a neutral surface: no broken-image icon
+  // and, critically, no client retry loop. Storing the failed src (instead
+  // of a boolean) means a later navigation with a new src gets exactly one
+  // fresh attempt without a state-resetting effect.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc === src;
   const ref = useRef<HTMLImageElement>(null);
   // An eager/cached image can finish before React attaches onLoad - check
   // the already-complete case on mount as well.
@@ -40,6 +46,9 @@ export function ThumbImage({ src, loading = 'lazy', className = '' }: ThumbImage
       setContain(true);
     }
   };
+  if (failed) {
+    return <div aria-hidden className={`absolute inset-0 bg-surface ${className}`} />;
+  }
   return (
     <img
       ref={ref}
@@ -49,6 +58,7 @@ export function ThumbImage({ src, loading = 'lazy', className = '' }: ThumbImage
       decoding="async"
       draggable={false}
       onLoad={(e) => check(e.currentTarget)}
+      onError={() => setFailedSrc(src)}
       className={`absolute inset-0 h-full w-full ${contain ? 'object-contain' : 'object-cover'}${className ? ` ${className}` : ''}`}
     />
   );

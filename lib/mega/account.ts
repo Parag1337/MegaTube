@@ -239,7 +239,7 @@ export async function loginToMega(
  * @throws {MegaError} kind 'session-expired' when MEGA rejects the stored
  *   session (-15), 'transient' for network/congestion errors.
  */
-export async function openMegaSession(material: MegaSessionMaterial): Promise<Storage> {
+function buildStorageFromMaterial(material: MegaSessionMaterial): Storage {
   if (!material || material.v !== 1 || !material.sid || !material.masterKey) {
     throw new MegaError('session-expired', 'Stored MEGA session is malformed');
   }
@@ -258,6 +258,32 @@ export async function openMegaSession(material: MegaSessionMaterial): Promise<St
   attachSid(storage, material.sid);
   storage.name = material.name;
   storage.user = material.user;
+  return storage;
+}
+
+/**
+ * Rebuild a live MEGA session from stored material WITHOUT an extra a=ug
+ * round-trip. The first real API call (a=g for playback, a=f for sync) is
+ * authenticated by the same sid and therefore doubles as validation; a dead
+ * session fails there with the normal MegaError classification.
+ *
+ * Used by the hot playback/sync session cache, where the serial ~0.7–3.8 s
+ * a=ug verification was pure startup latency. `openMegaSession` (verified)
+ * remains the contract for account connection / verifyStoredSession.
+ */
+export async function openMegaSessionFast(material: MegaSessionMaterial): Promise<Storage> {
+  return buildStorageFromMaterial(material);
+}
+
+/**
+ * Rebuild a live MEGA session from stored material and verify it by issuing
+ * one authenticated call (a=ug). This is the "log in without password" path.
+ *
+ * @throws {MegaError} kind 'session-expired' when MEGA rejects the stored
+ *   session (-15), 'transient' for network/congestion errors.
+ */
+export async function openMegaSession(material: MegaSessionMaterial): Promise<Storage> {
+  const storage = buildStorageFromMaterial(material);
 
   try {
     const res = (await apiRequest(storage, { a: 'ug' })) as { u?: string; name?: string } | null;

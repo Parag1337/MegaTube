@@ -33,6 +33,7 @@ export type VideoWithCreator = {
   megaFilename: string;
   thumbnail: string | null;
   thumbnailAvailable: boolean;
+  thumbnailOverrideAt: string | null;
   fileSize: bigint | null;
   mimeType: string | null;
   duration: number | null;
@@ -50,6 +51,7 @@ const videoSelect = {
   megaFilename: true,
   thumbnail: true,
   thumbnailAvailable: true,
+  thumbnailOverrideAt: true,
   fileSize: true,
   mimeType: true,
   duration: true,
@@ -213,6 +215,44 @@ export async function listRandomVideos(
   };
 }
 
+/**
+ * Pick ONE playable random video for the Shuffle page's "Start Video"
+ * button. Same visibility scope as `listRandomVideos`, additionally
+ * restricted to videos that can actually play: private videos need a
+ * node id + decryption key, public catalog videos need an embed URL.
+ * Previously-shown ids (session history from the client) are excluded
+ * when alternatives exist; if exclusions empty the pool, they are ignored
+ * rather than failing. `ORDER BY random() LIMIT 1` over the eligible set
+ * is a single indexed-table scan — no full ordering is materialized.
+ * Returns null when nothing playable is eligible.
+ */
+export async function pickRandomPlayableVideo(
+  userId: string,
+  excludeIds: readonly number[] = [],
+): Promise<{ id: number; slug: string } | null> {
+  const excluded = [...new Set(excludeIds.filter((id) => Number.isInteger(id) && id > 0))].slice(0, 50);
+  const scope = userId
+    ? Prisma.sql`(v."megaAccountId" IS NULL OR v."megaAccountId" IN (SELECT "id" FROM "MegaAccount" WHERE "userId" = ${userId} AND "status" <> ${MEGA_ACCOUNT_STATUSES.DISCONNECTED}))`
+    : Prisma.sql`v."megaAccountId" IS NULL`;
+  const playable = Prisma.sql`(
+    v."megaNodeId" IS NOT NULL
+    AND (
+      (v."megaAccountId" IS NOT NULL AND v."fileKeyEncrypted" IS NOT NULL)
+      OR (v."megaAccountId" IS NULL AND v."embedUrl" IS NOT NULL)
+    )
+  )`;
+  const attempt = async (withExclusions: boolean): Promise<{ id: number; slug: string } | null> => {
+    const rows = await prisma.$queryRaw<Array<{ id: number; slug: string }>>`
+      SELECT v."id" AS id, v."slug" AS slug FROM "Video" AS v
+      WHERE ${scope} AND ${playable}
+      ${withExclusions && excluded.length > 0 ? Prisma.sql`AND v."id" NOT IN (${Prisma.join(excluded)})` : Prisma.empty}
+      ORDER BY random()
+      LIMIT 1`;
+    return rows[0] ?? null;
+  };
+  return (await attempt(true)) ?? (excluded.length > 0 ? await attempt(false) : null);
+}
+
 export interface PageResult<T> {
   items: T[];
   total: number;
@@ -231,6 +271,7 @@ export function serializeVideo(v: {
   megaFilename: string;
   thumbnail: string | null;
   thumbnailAvailable: boolean;
+  thumbnailOverrideAt?: Date | null;
   fileSize: bigint | null;
   mimeType: string | null;
   duration: number | null;
@@ -241,6 +282,7 @@ export function serializeVideo(v: {
 }) {
   return {
     ...v,
+    thumbnailOverrideAt: v.thumbnailOverrideAt ? v.thumbnailOverrideAt.toISOString() : null,
     fileSize: v.fileSize === null ? null : Number(v.fileSize),
     isPrivate: v.megaAccount !== null,
     account: v.megaAccount

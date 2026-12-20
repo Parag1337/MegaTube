@@ -9,16 +9,13 @@
  * blockers treat them as one user gesture. On paginated lists only the
  * current page's items open.
  *
- * Download All runs a bounded queue over the loaded items:
- *   1. HEAD-check each video (concurrency 3, cheap: no MEGA traffic) so
- *      failures are classified BEFORE spending a browser multi-download
- *      permission;
- *   2. re-check then dispatch one hidden-iframe download per available
- *      video, spaced out, so the browser handles each as a normal
- *      attachment and an error can never navigate the page away.
- * One failure never aborts the rest; failures are listed with a retry.
- * Browsers may ask permission for multiple automatic downloads - the panel
- * says so instead of working around it.
+ * Batch Download creates a DURABLE server batch containing every video in
+ * the user's watchlist. Each item is allocated through the existing download
+ * job registry (the only concurrency authority) and dispatched as a browser
+ * attachment. Progress is polled once per batch, and the batch only reaches a
+ * terminal state after every item is accounted for. Refreshing the page
+ * resumes the active batch; a backend restart reconciles lost in-memory jobs
+ * to `failed` and records them in the persistent Undownloaded list.
  *
  * Clear All is destructive: it always asks first via a confirmation dialog
  * (Cancel changes nothing), then deletes only the user's watchlist rows and
@@ -26,14 +23,20 @@
  * are untouched.
  */
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
-import { dispatchDownload } from '@/components/downloadClient';
-import { runBounded } from '@/lib/download';
-
-/** Bounded HEAD-check concurrency for the Download All queue. */
-export const DOWNLOAD_ALL_CONCURRENCY = 3;
+import { releaseDownloadFrame } from '@/components/downloadClient';
+import {
+  cancelDownloadBatch,
+  createDownloadBatch,
+  fetchActiveDownloadBatches,
+  isBatchTerminal,
+  runDownloadBatch,
+  startDownloadBatch,
+} from '@/components/batchDownloadClient';
+import type { DownloadBatchItemView, DownloadBatchView } from '@/components/batchDownloadClient';
 
 export interface WatchlistDownloadItem {
   id: number;
@@ -41,24 +44,22 @@ export interface WatchlistDownloadItem {
   title: string;
 }
 
-type EntryStatus = 'pending' | 'checking' | 'ready' | 'failed' | 'started';
-
-interface QueueEntry {
-  item: WatchlistDownloadItem;
-  status: EntryStatus;
-  error: string | null;
+function statusLabel(status: DownloadBatchItemView['status']): string {
+  if (status === 'downloading') return 'Downloading';
+  if (status === 'queued') return 'Queued';
+  if (status === 'pending') return 'Pending';
+  if (status === 'completed') return 'Downloaded';
+  if (status === 'failed') return 'Failed';
+  return 'Cancelled';
 }
 
-function classifyHeadStatus(status: number): string {
-  if (status === 401) return 'Signed out - sign in again and retry.';
-  if (status === 404) return 'Not available for download.';
-  if (status === 409) return 'Needs its MEGA account reconnected.';
-  if (status === 410) return 'No longer available on MEGA.';
-  if (status === 503) return 'Download service busy.';
-  return `Failed (HTTP ${status}).`;
+function statusTone(status: DownloadBatchItemView['status']): string {
+  if (status === 'completed') return 'text-success';
+  if (status === 'failed') return 'text-destructive';
+  if (status === 'cancelled') return 'text-muted-light';
+  if (status === 'downloading') return 'text-accent';
+  return 'text-muted';
 }
-
-const DISPATCH_GAP_MS = 400;
 
 export function WatchlistActions({ items }: { items: WatchlistDownloadItem[] }) {
   const router = useRouter();
@@ -66,128 +67,135 @@ export function WatchlistActions({ items }: { items: WatchlistDownloadItem[] }) 
   const [clearing, setClearing] = useState(false);
   const [cleared, setCleared] = useState(false);
   const [error, setError] = useState('');
-  // Download queue state. entriesRef mirrors queue state so the async
-  // runner can snapshot without waiting for a re-render.
-  const [queue, setQueue] = useState<QueueEntry[] | null>(null);
-  const [current, setCurrent] = useState('');
-  const entriesRef = useRef<QueueEntry[]>([]);
-  const cancelRef = useRef(false);
+  const [batch, setBatch] = useState<DownloadBatchView | null>(null);
+  const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const empty = items.length === 0 || cleared;
-  const running = queue !== null && queue.some((e) => e.status === 'pending' || e.status === 'checking');
-  const dispatching = queue !== null && !running && queue.some((e) => e.status === 'ready');
+  const running = batch !== null && !isBatchTerminal(batch.status);
+
+  function stopPolling() {
+    try {
+      abortRef.current?.abort();
+    } catch {
+      // ignore
+    }
+    abortRef.current = null;
+  }
+
+  async function drive(batchId: number) {
+    stopPolling();
+    const aborter = new AbortController();
+    abortRef.current = aborter;
+    try {
+      const final = await runDownloadBatch(batchId, {
+        signal: aborter.signal,
+        onUpdate: (next) => setBatch(next),
+      });
+      if (final) setBatch(final);
+    } catch (err) {
+      if (!(err instanceof Error && err.name === 'AbortError')) {
+        setError(err instanceof Error ? err.message : 'The batch lost track of its progress.');
+      }
+    } finally {
+      if (abortRef.current === aborter) abortRef.current = null;
+    }
+  }
+
+  // Resume an active batch after a refresh/navigation. The batch rows are
+  // durable; the in-memory job ids may be stale and are reconciled server-side.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const active = await fetchActiveDownloadBatches();
+        if (cancelled) return;
+        const candidate =
+          active.find((entry) => entry.source === 'watchlist') ?? active[0] ?? null;
+        if (!candidate) return;
+        let current = candidate;
+        if (candidate.status === 'queued') {
+          current = (await startDownloadBatch(candidate.id)) ?? candidate;
+          if (cancelled) return;
+        }
+        setBatch(current);
+        void drive(current.id);
+      } catch {
+        // A resume failure is shown only when the user acts; never crash the page.
+      }
+    })();
+    return () => {
+      cancelled = true;
+      stopPolling();
+    };
+    // Deliberately mount-only: resuming must not re-run on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function startBatch() {
+    if (busy || running) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { batch: created } = await createDownloadBatch('watchlist');
+      setBatch(created);
+      const started = created.status === 'queued'
+        ? await startDownloadBatch(created.id)
+        : created;
+      if (started) setBatch(started);
+      void drive(started?.id ?? created.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not start the batch download.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelBatch() {
+    if (!batch) return;
+    setError('');
+    stopPolling();
+    try {
+      const cancelled = await cancelDownloadBatch(batch.id);
+      if (cancelled) {
+        setBatch(cancelled);
+        for (const item of cancelled.items) {
+          if (item.jobId) releaseDownloadFrame(item.jobId);
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not cancel the batch.');
+    }
+  }
+
+  async function retryFailed() {
+    if (!batch || busy) return;
+    const failedIds = batch.items
+      .filter((item) => item.status === 'failed')
+      .map((item) => item.videoId);
+    if (failedIds.length === 0) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { batch: created } = await createDownloadBatch('videos', failedIds);
+      setBatch(created);
+      const started = created.status === 'queued'
+        ? await startDownloadBatch(created.id)
+        : created;
+      if (started) setBatch(started);
+      void drive(started?.id ?? created.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not retry the failed videos.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function playAll() {
     for (const item of items) {
       window.open(`/video/${item.slug}`, '_blank', 'noopener');
     }
   }
-
-  function setEntries(next: QueueEntry[] | null) {
-    entriesRef.current = next ?? [];
-    setQueue(next);
-  }
-
-  function setEntryStatus(id: number, status: EntryStatus, error: string | null = null) {
-    setEntries(entriesRef.current.map((e) => (e.item.id === id ? { ...e, status, error } : e)));
-  }
-
-  async function runQueue(targets: WatchlistDownloadItem[]) {
-    setEntries(targets.map((item) => ({ item, status: 'pending', error: null })));
-    setCurrent('');
-    cancelRef.current = false;
-    const aborter = new AbortController();
-    abortRef.current = aborter;
-
-    // Phase 1: bounded availability checks (one failure never aborts rest).
-    const result = await runBounded(targets, DOWNLOAD_ALL_CONCURRENCY, async (item) => {
-      if (cancelRef.current) throw new Error('Cancelled.');
-      setEntryStatus(item.id, 'checking');
-      setCurrent(item.title);
-      let res: Response;
-      try {
-        res = await fetch(`/api/download/${item.id}`, { method: 'HEAD', signal: aborter.signal });
-      } catch (err) {
-        if (cancelRef.current || aborter.signal.aborted) throw new Error('Cancelled.');
-        throw new Error(err instanceof Error ? err.message : 'Request failed.');
-      }
-      if (!res.ok) throw new Error(classifyHeadStatus(res.status));
-      setEntryStatus(item.id, 'ready');
-    });
-    for (const f of result.failed) {
-      setEntries(
-        entriesRef.current.map((e) =>
-          e.item.id === f.item.id ? { ...e, status: 'failed' as const, error: f.error } : e,
-        ),
-      );
-    }
-
-    // Phase 2: dispatch one download per available video, spaced out. Each
-    // item is HEAD re-checked just before dispatch (cheap, no MEGA traffic)
-    // so a video that became unavailable during phase 1 is recorded as
-    // failed instead of dispatched. Dispatch goes through a hidden iframe
-    // (same helper as the menu/button): a residual race that still answers
-    // an error lands invisibly in the frame and can never navigate the
-    // watchlist page away to a JSON error.
-    for (const entry of entriesRef.current) {
-      if (cancelRef.current) break;
-      if (entry.status !== 'ready') continue;
-      setCurrent(entry.item.title);
-      let fresh = true;
-      try {
-        const recheck = await fetch(`/api/download/${entry.item.id}`, {
-          method: 'HEAD',
-          signal: aborter.signal,
-        });
-        if (!recheck.ok) {
-          setEntryStatus(entry.item.id, 'failed', classifyHeadStatus(recheck.status));
-          fresh = false;
-        }
-      } catch {
-        if (cancelRef.current || aborter.signal.aborted) break;
-        setEntryStatus(entry.item.id, 'failed', 'Request failed.');
-        fresh = false;
-      }
-      if (!fresh) continue;
-      dispatchDownload(entry.item.id);
-      setEntryStatus(entry.item.id, 'started');
-      await new Promise((r) => setTimeout(r, DISPATCH_GAP_MS));
-    }
-    setCurrent('');
-    abortRef.current = null;
-  }
-
-  function cancelQueue() {
-    cancelRef.current = true;
-    try {
-      abortRef.current?.abort();
-    } catch {
-      // ignore
-    }
-    // Pending entries that never ran are marked failed-as-cancelled so the
-    // panel settles instead of hanging.
-    setEntries(
-      entriesRef.current.map((e) =>
-        e.status === 'pending' || e.status === 'checking'
-          ? { ...e, status: 'failed' as const, error: 'Cancelled.' }
-          : e,
-      ),
-    );
-    setCurrent('');
-  }
-
-  function retryFailed() {
-    if (!queue) return;
-    const failed = queue.filter((e) => e.status === 'failed').map((e) => e.item);
-    if (failed.length > 0) void runQueue(failed);
-  }
-
-  const checked = queue?.filter((e) => e.status !== 'pending' && e.status !== 'checking').length ?? 0;
-  const total = queue?.length ?? 0;
-  const started = queue?.filter((e) => e.status === 'started').length ?? 0;
-  const failed = queue?.filter((e) => e.status === 'failed') ?? [];
-  const done = queue !== null && !running && !dispatching;
 
   async function clearAll() {
     setClearing(true);
@@ -197,7 +205,6 @@ export function WatchlistActions({ items }: { items: WatchlistDownloadItem[] }) 
       if (!res.ok) throw new Error('Could not clear the watchlist.');
       setCleared(true);
       setConfirming(false);
-      setEntries(null);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
@@ -206,17 +213,24 @@ export function WatchlistActions({ items }: { items: WatchlistDownloadItem[] }) 
     }
   }
 
+  const counts = batch?.counts;
+  const done = batch !== null && isBatchTerminal(batch.status);
+  const failedItems = batch?.items.filter((item) => item.status === 'failed') ?? [];
+  const remaining = counts
+    ? counts.pending + counts.queued + counts.downloading
+    : 0;
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="primary" onClick={playAll} disabled={empty}>
         ▶ Play All
       </Button>
       <Button
-        disabled={empty || running || dispatching}
-        onClick={() => void runQueue(items)}
-        ariaLabel="Download all watchlist videos"
+        disabled={empty || running || busy}
+        onClick={() => void startBatch()}
+        ariaLabel="Batch download all watchlist videos"
       >
-        {running || dispatching ? 'Downloading…' : 'Download All'}
+        {running ? 'Downloading…' : 'Batch Download'}
       </Button>
       <Button variant="danger" onClick={() => { setError(''); setConfirming(true); }} disabled={empty}>
         Clear All
@@ -228,66 +242,139 @@ export function WatchlistActions({ items }: { items: WatchlistDownloadItem[] }) 
         </p>
       )}
 
-      {queue && (
+      {batch && counts && (
         <div
           className="w-full rounded-2xl border border-border bg-surface p-4"
           role="status"
-          aria-label="Download All progress"
+          aria-label="Batch download progress"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-sm font-semibold text-foreground">
-              {done ? 'Download All finished' : `Downloading ${checked} / ${total}`}
+              {done
+                ? batch.status === 'cancelled'
+                  ? 'Batch cancelled'
+                  : batch.status === 'completed'
+                    ? 'Batch download complete'
+                    : 'Batch download finished with errors'
+                : `Downloading ${counts.terminal} of ${batch.total}`}
             </p>
-            {(running || dispatching) && (
+            {running && (
               <button
                 type="button"
-                onClick={cancelQueue}
+                onClick={() => void cancelBatch()}
                 className="inline-flex h-8 items-center rounded-full px-3 text-[13px] font-medium text-muted hover:bg-surface-hover hover:text-foreground"
               >
-                Cancel
+                Cancel batch
               </button>
             )}
           </div>
-          {!done && current && (
+
+          <div
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-raised"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={counts.progress}
+            aria-label="Overall download progress"
+          >
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-300"
+              style={{ width: `${counts.progress}%` }}
+            />
+          </div>
+
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
+            <span>Total: <span className="font-medium text-foreground">{batch.total}</span></span>
+            <span>Completed: <span className="font-medium text-foreground">{counts.completed}</span></span>
+            <span>Downloading: <span className="font-medium text-foreground">{counts.downloading}</span></span>
+            <span>Queued: <span className="font-medium text-foreground">{counts.queued + counts.pending}</span></span>
+            <span>Failed: <span className="font-medium text-foreground">{counts.failed}</span></span>
+            {counts.cancelled > 0 && (
+              <span>Cancelled: <span className="font-medium text-foreground">{counts.cancelled}</span></span>
+            )}
+            <span>Remaining: <span className="font-medium text-foreground">{remaining}</span></span>
+          </div>
+
+          {!done && batch.current && (
             <p className="mt-1 truncate text-[13px] text-muted">
-              Current: <span className="text-foreground">{current}</span>
+              Current: <span className="text-foreground">{batch.current.title}</span>
+              {typeof batch.current.progress === 'number' && (
+                <span className="text-muted-light"> — {batch.current.progress}%</span>
+              )}
             </p>
           )}
-          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
-            <span>
-              Completed: <span className="font-medium text-foreground">{started}</span>
-            </span>
-            <span>
-              Failed: <span className="font-medium text-foreground">{failed.length}</span>
-            </span>
-            <span>
-              Remaining: <span className="font-medium text-foreground">{total - checked}</span>
-            </span>
-          </div>
+
           {!done && (
             <p className="mt-2 text-xs leading-relaxed text-muted">
-              If your browser asks for permission to download multiple files, allow it to continue the queue.
+              Keep this tab open. If your browser asks for permission to download multiple files, allow it to continue the batch.
             </p>
           )}
-          {done && failed.length > 0 && (
+
+          {done && batch.status === 'completed' && (
+            <p className="mt-3 text-[13px] text-muted">
+              All {batch.total} video{batch.total === 1 ? '' : 's'} downloaded.
+            </p>
+          )}
+
+          {done && batch.status !== 'completed' && (
             <div className="mt-3 border-t border-border pt-3">
-              <p className="text-[13px] font-medium text-foreground">
-                {failed.length} failed:
+              <p className="text-[13px] text-muted">
+                {counts.completed} of {batch.total} downloaded
+                {counts.failed > 0 ? `, ${counts.failed} failed` : ''}
+                {counts.cancelled > 0 ? `, ${counts.cancelled} cancelled` : ''}.
+                {counts.failed > 0 && (
+                  <>
+                    {' '}
+                    <span className="text-foreground">{batch.undownloaded}</span> video
+                    {batch.undownloaded === 1 ? ' is' : 's are'} in the Undownloaded list.
+                  </>
+                )}
               </p>
-              <ul className="mt-1.5 flex max-h-40 flex-col gap-1 overflow-y-auto">
-                {failed.map((e) => (
-                  <li key={e.item.id} className="truncate text-[13px] text-muted">
-                    {e.item.title}
-                    {e.error && <span className="text-muted-light"> — {e.error}</span>}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {failedItems.length > 0 && (
+                  <Button size="sm" onClick={() => void retryFailed()} disabled={busy}>
+                    Retry failed ({failedItems.length})
+                  </Button>
+                )}
+                {batch.undownloaded > 0 && (
+                  <Button size="sm" href="/account/settings#undownloaded">
+                    View Undownloaded
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {batch.items.length > 0 && (
+            <details className="mt-3 border-t border-border pt-3" open={done && batch.total <= 6}>
+              <summary className="cursor-pointer text-[13px] font-medium text-muted hover:text-foreground">
+                Item status ({batch.items.length})
+              </summary>
+              <ul className="mt-2 flex max-h-56 flex-col gap-1 overflow-y-auto pr-1">
+                {batch.items.map((item) => (
+                  <li key={item.id} className="flex items-baseline justify-between gap-3 text-[13px]">
+                    <span className="min-w-0 truncate text-foreground">{item.title}</span>
+                    <span className={`shrink-0 ${statusTone(item.status)}`}>
+                      {statusLabel(item.status)}
+                      {item.status === 'downloading' && typeof item.progress === 'number'
+                        ? ` ${item.progress}%`
+                        : ''}
+                      {item.status === 'failed' && item.error ? ` — ${item.error}` : ''}
+                    </span>
                   </li>
                 ))}
               </ul>
-              <div className="mt-3">
-                <Button size="sm" onClick={retryFailed}>
-                  Retry failed ({failed.length})
-                </Button>
-              </div>
-            </div>
+            </details>
+          )}
+
+          {done && batch.undownloaded > 0 && (
+            <p className="mt-2 text-xs text-muted">
+              Failed videos are kept for 7 days in{' '}
+              <Link href="/account/settings#undownloaded" className="font-medium text-accent hover:underline">
+                Settings → Undownloaded
+              </Link>
+              .
+            </p>
           )}
         </div>
       )}

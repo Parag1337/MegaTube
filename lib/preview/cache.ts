@@ -34,12 +34,35 @@ function previewsDirOverride(): string | null {
   return override && override.length > 0 ? override : null;
 }
 
+/**
+ * Preview store root. Resolution order:
+ *   1. PREVIEW_CACHE_DIR (explicit ops/test override, used verbatim)
+ *   2. MEGATUBE_DATA_DIR + `/previews` (persistent data dir; on the future
+ *      Mido/Podman deployment this is the mounted host directory, e.g.
+ *      MEGATUBE_DATA_DIR=/var/lib/megatube -> /var/lib/megatube/previews)
+ *   3. `<project>/.storage/previews` (default: inside the project tree,
+ *      hidden, git-ignored, survives rebuilds/restarts)
+ */
 export function previewsDir(): string {
-  return previewsDirOverride() ?? path.join(process.cwd(), 'data', 'previews');
+  const override = previewsDirOverride();
+  if (override) return override;
+  const dataDir = process.env.MEGATUBE_DATA_DIR;
+  if (dataDir && dataDir.length > 0) return path.join(dataDir, 'previews');
+  return path.join(process.cwd(), '.storage', 'previews');
+}
+
+/** Identity sidecars live beside the clips, in their own hidden subdir. */
+export function previewMetadataDir(): string {
+  return path.join(previewsDir(), '.metadata');
+}
+
+/** Per-job temporary work directories live under `.tmp/` (orphan-swept). */
+export function previewTmpDir(): string {
+  return path.join(previewsDir(), '.tmp');
 }
 
 export function sidecarPath(videoId: number): string {
-  return path.join(previewsDir(), `${videoId}.json`);
+  return path.join(previewMetadataDir(), `${videoId}.json`);
 }
 export function clipPath(videoId: number): string {
   return path.join(previewsDir(), `${videoId}.preview.mp4`);
@@ -50,6 +73,8 @@ export function spritePath(videoId: number): string {
 
 export async function ensureDir(): Promise<void> {
   await fs.promises.mkdir(previewsDir(), { recursive: true });
+  await fs.promises.mkdir(previewMetadataDir(), { recursive: true });
+  await fs.promises.mkdir(previewTmpDir(), { recursive: true });
 }
 
 /** Atomic sidecar write (tmp on the same filesystem + rename). */
@@ -81,11 +106,31 @@ export function isLegacyPreviewSidecar(value: unknown): boolean {
   );
 }
 
+/** Pre-.storage sidecar location (store root); read-only fallback. */
+function legacySidecarPath(videoId: number): string {
+  return path.join(previewsDir(), `${videoId}.json`);
+}
+
 /** Read + validate a sidecar; null when absent/corrupt (never throws). */
 export async function readSidecar(videoId: number): Promise<PreviewSidecar | null> {
+  let parsed: unknown;
+  let fromLegacy = false;
   try {
-    const parsed: unknown = JSON.parse(await fs.promises.readFile(sidecarPath(videoId), 'utf8'));
-    if (isPreviewSidecar(parsed) && parsed.videoId === videoId) return parsed;
+    parsed = JSON.parse(await fs.promises.readFile(sidecarPath(videoId), 'utf8'));
+  } catch {
+    try {
+      parsed = JSON.parse(await fs.promises.readFile(legacySidecarPath(videoId), 'utf8'));
+      fromLegacy = true;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    if (isPreviewSidecar(parsed) && parsed.videoId === videoId) {
+      // Migrate legacy root-layout sidecars into .metadata/ on first read.
+      if (fromLegacy) await writeSidecarAtomic(parsed).catch(() => {});
+      return parsed;
+    }
     if (!isLegacyPreviewSidecar(parsed) || (parsed as { videoId?: unknown }).videoId !== videoId) return null;
     const legacy = parsed as unknown as {
       megaNodeId: string;
@@ -148,6 +193,9 @@ export interface RemovedPreviewAssets {
  */
 export async function removePreviewAssets(videoId: number): Promise<RemovedPreviewAssets> {
   const targets = [sidecarPath(videoId), clipPath(videoId), spritePath(videoId)];
+  // Legacy root-layout sidecar: deleted too, counted once as the sidecar
+  // when no .metadata sidecar exists (see counting below).
+  const legacySidecar = legacySidecarPath(videoId);
   const removed = await Promise.all(
     targets.map(async (target) => {
       try {
@@ -161,13 +209,27 @@ export async function removePreviewAssets(videoId: number): Promise<RemovedPrevi
     }),
   );
   pendingTouches.delete(videoId);
+  // Legacy root sidecar cleanup: always removed when present (a prior
+  // read may have migrated a copy into .metadata/), but counted only
+  // when it stood in for the sidecar, so reporting stays exact.
+  let filesDeleted = removed.filter((r) => r.deleted).length;
+  let bytesFreed = removed.reduce((sum, r) => sum + r.bytes, 0);
+  try {
+    const st = await fs.promises.stat(legacySidecar);
+    if (st.isFile()) {
+      await fs.promises.rm(legacySidecar, { force: true });
+      if (!removed[0].deleted) {
+        filesDeleted++;
+        bytesFreed += st.size;
+      }
+    }
+  } catch {
+    // already absent
+  }
   // Artifact availability just changed: the dashboard must not keep
   // reporting the previous completed/missing split for a full TTL.
   invalidatePreviewStatsCache();
-  return {
-    filesDeleted: removed.filter((r) => r.deleted).length,
-    bytesFreed: removed.reduce((sum, r) => sum + r.bytes, 0),
-  };
+  return { filesDeleted, bytesFreed };
 }
 
 // ---------------------------------------------------------------------------
@@ -532,15 +594,27 @@ export async function cleanupFailedPreviewArtifacts(
   // Bounded even if someone drops thousands of unrelated files in the dir.
   names.sort();
   if (names.length > maxEntries) names = names.slice(0, maxEntries);
+  // Work dirs live in `.tmp/` and atomic-write leftovers in `.metadata/`
+  // since the .storage layout; scan those too (absent dirs simply miss).
+  const scan: Array<{ name: string; abs: string }> = names.map((name) => ({
+    name,
+    abs: path.join(previewsDir(), name),
+  }));
+  for (const sub of [previewTmpDir(), previewMetadataDir()]) {
+    try {
+      for (const name of await fs.promises.readdir(sub)) scan.push({ name, abs: path.join(sub, name) });
+    } catch {
+      // subdir not created yet - nothing to reclaim there
+    }
+  }
   result.scannedEntries = names.length;
 
   const assetIds = new Set<number>();
-  for (const name of names) {
+  for (const { name, abs } of scan) {
     const workDirMatch = WORK_DIR_RE.exec(name);
     if (workDirMatch) {
       const videoId = Number(workDirMatch[1]);
       if (videoFilter && !videoFilter.has(videoId)) continue;
-      const abs = path.join(previewsDir(), name);
       if (activeWorkDirs.has(path.resolve(abs))) {
         result.skippedActive++;
         continue;
@@ -564,7 +638,6 @@ export async function cleanupFailedPreviewArtifacts(
     if (tmpMatch) {
       const videoId = Number(tmpMatch[1]);
       if (videoFilter && !videoFilter.has(videoId)) continue;
-      const abs = path.join(previewsDir(), name);
       try {
         const st = await fs.promises.stat(abs);
         if (!st.isFile() || st.mtimeMs > cutoff) {
